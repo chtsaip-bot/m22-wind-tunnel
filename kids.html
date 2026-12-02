@@ -135,6 +135,13 @@ h3 { font-size: 15px; margin: 0; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
 .field output, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent); }
+.num-box { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
+.num-in {
+  width: 68px; padding: 3px 6px; border: 1.5px solid var(--line); border-radius: 6px;
+  background: var(--surface); color: var(--accent);
+  font-family: var(--font-mono); font-size: 14px; font-weight: 700; text-align: right;
+}
+.num-in:focus { outline: none; border-color: var(--accent); }
 input[type="range"] { width: 100%; accent-color: var(--accent); height: 22px; margin: 0; cursor: pointer; }
 .seg { display: flex; border: 1.5px solid var(--line); border-radius: 8px; overflow: hidden; }
 .seg button {
@@ -273,46 +280,87 @@ footer { font-size: 12px; color: var(--muted); text-align: center; padding-top: 
 
     <div class="grid2">
       <div class="field">
-        <div class="row"><span>葉片款式（翼型與扭轉）</span></div>
-        <div class="seg" id="p1-kind">
-          <button type="button" data-p="v2" aria-pressed="true">3D 列印 v2<br>扭轉 Clark Y</button>
-          <button type="button" data-p="flat" aria-pressed="false">預賽巴爾沙木<br>無扭轉（平底弧面）</button>
-          <button type="button" data-p="b" aria-pressed="false">B 版<br>扭轉彎板</button>
+        <div class="row"><span>翼型切面（形狀）</span></div>
+        <div class="seg" id="p1-airfoil">
+          <button type="button" data-af="ClarkY" aria-pressed="true">Clark Y<br>平底弧面</button>
+          <button type="button" data-af="平板" aria-pressed="false">平板<br>無弧度</button>
+          <button type="button" data-af="彎板" aria-pressed="false">彎板 5%<br>B 版</button>
         </div>
-        <p class="note">3D 列印 v2 有 24.3° 扭轉，讓整片攻角接近最佳；預賽葉片雖有平面與弧面，但沒有扭轉，導致葉根到葉尖的攻角不固定。</p>
+        <p class="note">M22 3D 列印 v2 與預賽葉片皆為平底弧面（差別在有沒有扭轉）。</p>
       </div>
 
       <div class="field">
-        <div class="row"><label for="p1-B">葉片數量</label><output id="p1-B-out">7 片</output></div>
-        <input type="range" id="p1-B" min="3" max="8" step="1" value="7">
-        <p class="note">片數越多起動扭力越大、適合轉速較慢的發電機（M22 用 7 片）。</p>
+        <div class="row">
+          <label for="p1-B">葉片數量</label>
+          <span class="num-box"><input type="number" class="num-in" id="n-B" min="2" max="12" step="1" value="7"> 片</span>
+        </div>
+        <input type="range" id="p1-B" min="2" max="12" step="1" value="7">
+        <p class="note">片數越多起動扭力越大、適合重負載（M22 用 7 片）。</p>
       </div>
 
       <div class="field">
-        <div class="row"><label for="p1-len">單片葉片長度</label><output id="p1-len-out">40 cm（整機直徑 93 cm）</output></div>
-        <input type="range" id="p1-len" min="25" max="45" step="1" value="40">
-        <p class="note" id="p1-len-note">輪轂半徑 6.6 cm，規則整機直徑上限 100 cm（老師建議 ≤ 40 cm）。</p>
+        <div class="row">
+          <label for="p1-len">單片葉片長度</label>
+          <span class="num-box"><input type="number" class="num-in" id="n-len" min="15" max="45" step="0.5" value="40"> cm</span>
+        </div>
+        <input type="range" id="p1-len" min="15" max="45" step="0.5" value="40">
+        <p class="note" id="p1-len-note">整機直徑 93.2 cm（上限 100 cm）· 展弦比 4.7</p>
       </div>
 
       <div class="field">
-        <div class="row"><label for="p1-scale">葉片寬度比例</label><output id="p1-scale-out">100%（根 100／尖 70 mm）</output></div>
-        <input type="range" id="p1-scale" min="0.5" max="1.3" step="0.05" value="1">
-        <p class="note">M22 寬長葉片是葉根 10 cm、葉尖 7 cm。</p>
+        <div class="row">
+          <label for="p1-twist">葉片扭轉角（葉根到葉尖）</label>
+          <span class="num-box"><input type="number" class="num-in" id="n-twist" min="0" max="40" step="0.1" value="24.3"> °</span>
+        </div>
+        <input type="range" id="p1-twist" min="0" max="40" step="0.5" value="24.3">
+        <div class="btnrow">
+          <button type="button" class="btn sm" data-tw="0">0° 無扭轉（預賽）</button>
+          <button type="button" class="btn sm" data-tw="24.3">24.3°（3D 列印 v2）</button>
+        </div>
       </div>
 
       <div class="field">
-        <div class="row"><label for="p1-V">風洞風速 V</label><output id="p1-V-out">3.5 m/s</output></div>
+        <div class="row">
+          <label for="p1-croot">葉根寬度（弦長）</label>
+          <span class="num-box"><input type="number" class="num-in" id="n-croot" min="30" max="180" step="1" value="100"> mm</span>
+        </div>
+        <input type="range" id="p1-croot" min="30" max="180" step="1" value="100">
+        <p class="note">M22 寬長葉片：葉根 100 mm。</p>
+      </div>
+
+      <div class="field">
+        <div class="row">
+          <label for="p1-ctip">葉尖寬度（弦長）</label>
+          <span class="num-box"><input type="number" class="num-in" id="n-ctip" min="20" max="160" step="1" value="70"> mm</span>
+        </div>
+        <input type="range" id="p1-ctip" min="20" max="160" step="1" value="70">
+        <p class="note">M22 寬長葉片：葉尖 70 mm（窄長版 50 mm）。</p>
+      </div>
+
+      <div class="field">
+        <div class="row">
+          <label for="p1-rroot">輪轂半徑（葉根距軸心）</label>
+          <span class="num-box"><input type="number" class="num-in" id="n-rroot" min="30" max="120" step="1" value="66"> mm</span>
+        </div>
+        <input type="range" id="p1-rroot" min="30" max="120" step="1" value="66">
+        <p class="note">M22 實測葉根距軸心 66 mm（6.6 cm）。</p>
+      </div>
+
+      <div class="field">
+        <div class="row">
+          <label for="p1-V">風洞風速 V</label>
+          <span class="num-box"><input type="number" class="num-in" id="n-V" min="2" max="6" step="0.1" value="3.5"> m/s</span>
+        </div>
         <input type="range" id="p1-V" min="2" max="6" step="0.5" value="3.5">
-        <p class="note">2026 亞洲聯賽規則 V2.3：低速風洞 A 2–3 m/s、中高速風洞 B 3–4 m/s。</p>
+        <p class="note">規則 V2.3：風洞 A 2–3 m/s、風洞 B 3–4 m/s。</p>
       </div>
 
-      <div class="field">
+      <div class="field" style="grid-column:1 / -1">
         <div class="row"><span>比賽負載電阻規則</span></div>
         <div class="seg" id="p1-rmode">
-          <button type="button" data-rm="var" aria-pressed="true">可調電阻<br>2～200 Ω（風洞 A／自測）</button>
-          <button type="button" data-rm="fixed30" aria-pressed="false">固定 30 Ω<br>（風洞 B 規則）</button>
+          <button type="button" data-rm="var" aria-pressed="true">可調電阻 2～200 Ω（風洞 A／自測）</button>
+          <button type="button" data-rm="fixed30" aria-pressed="false">固定 30 Ω（風洞 B 規則）</button>
         </div>
-        <p class="note">選「固定 30 Ω」時，系統會專門幫你算 30 Ω 下最適合的齒輪比與安裝角。</p>
       </div>
     </div>
 
@@ -600,29 +648,30 @@ function polar(alpha, kind, Re) {
   return [w * clLin + (1 - w) * clPs, w * cdLin + (1 - w) * cdPs];
 }
 
-function makeBlade({ B, scale, pitch, twist, kind, lenCm }) {
-  const LB = lenCm / 100, R_TIP = R_ROOT + LB;
+function makeBlade({ B, pitch, twistDeg, kind, lenCm, cRootMm, cTipMm, rRootMm }) {
+  const R_ROOT = rRootMm / 1000, LB = lenCm / 100, R_TIP = R_ROOT + LB;
+  const c0 = cRootMm / 1000, c1 = cTipMm / 1000;
   const r = [], c = [], th = [];
+  const RP = Math.min(R_ROOT + 0.040, R_TIP - 0.01);
+  const bd = rr => 2 / 3 * Math.atan(R_TIP / (3 * rr)) / DEG;
+  const maxDrop = Math.max(bd(RP) - bd(R_TIP), 1e-6);
   for (let j = 0; j < N_EL; j++) {
     const rr = R_ROOT + (j + 0.5) / N_EL * LB;
     r.push(rr);
-    c.push(scale * (0.100 + (0.070 - 0.100) * (rr - R_ROOT) / LB));
-  }
-  if (twist === null) {
-    for (let j = 0; j < N_EL; j++) th.push(pitch * DEG);
-  } else {
-    const bd = rr => 2 / 3 * Math.atan(R_TIP / (3 * rr)) / DEG, RP = R_ROOT + 0.040;
-    for (let j = 0; j < N_EL; j++) {
-      const rr = r[j];
-      th.push((pitch - (bd(RP) - bd(Math.max(rr, RP)))) * DEG);
-      c[j] = scale * (rr <= RP ? 0.100 : 0.100 + (0.070 - 0.100) * (rr - RP) / (R_TIP - RP));
+    if (twistDeg <= 0.05) {
+      th.push(pitch * DEG);
+      c.push(c0 + (c1 - c0) * (rr - R_ROOT) / LB);
+    } else {
+      const drop = (bd(RP) - bd(Math.max(rr, RP))) * (twistDeg / maxDrop);
+      th.push((pitch - drop) * DEG);
+      c.push(rr <= RP ? c0 : c0 + (c1 - c0) * (rr - RP) / Math.max(R_TIP - RP, 1e-6));
     }
   }
-  return { B, r, c, th, kind, LB, R_TIP };
+  return { B, r, c, th, kind, LB, R_TIP, R_ROOT };
 }
 
 function elem(phi, j, bl, lam, V) {
-  const { B, r, c, th, kind, R_TIP } = bl;
+  const { B, r, c, th, kind, R_TIP, R_ROOT } = bl;
   const rr = r[j], cc = c[j];
   const lr = lam * rr / R_TIP, sig = B * cc / (2 * Math.PI * rr), Om = lam * V / R_TIP;
   const Wap = Math.sqrt(V * V + (Om * rr) ** 2);
@@ -676,10 +725,13 @@ function bem(bl, lam, V, detail) {
 /* ---------- 應用程式狀態 ---------- */
 const state = {
   page: 1,
-  preset: 'v2',
+  kind: 'ClarkY', // 'ClarkY' | '平板' | '彎板'
   B: 7,
   lenCm: 40,
-  scale: 1.0,
+  cRootMm: 100,
+  cTipMm: 70,
+  rRootMm: 66,
+  twistDeg: 24.3,
   V: 3.5,
   rMode: 'var', // 'var' | 'fixed30'
   Ra: 10,
@@ -701,6 +753,21 @@ const state = {
   det: null,
   rotAngle: 0,
 };
+
+function pitchBounds() {
+  return state.twistDeg <= 0.05 ? { min: 5, max: 65 } : { min: 20, max: 75 };
+}
+function bladeTitle() {
+  const kName = state.kind === 'ClarkY' ? 'Clark Y 平底弧面' : state.kind === '彎板' ? '彎板 5%' : '平板';
+  const tw = state.twistDeg <= 0.05 ? '無扭轉' : `扭轉 ${state.twistDeg.toFixed(1)}°`;
+  return `${kName}（${tw}）`;
+}
+function buildBlade(pitch = state.pitch) {
+  return makeBlade({
+    B: state.B, pitch, twistDeg: state.twistDeg, kind: state.kind,
+    lenCm: state.lenCm, cRootMm: state.cRootMm, cTipMm: state.cTipMm, rRootMm: state.rRootMm
+  });
+}
 
 function solveCoupled(bl, V, G = state.gear, RL = state.RL) {
   const { Ra, Ke, eta, Qfric } = state;
@@ -736,13 +803,12 @@ function solveCoupled(bl, V, G = state.gear, RL = state.RL) {
 }
 
 function findBestPitch() {
-  const pr = PRESETS[state.preset];
-  const { B, scale, lenCm, V, Ra, Ke, eta, Qfric, rMode } = state;
+  const { min, max } = pitchBounds();
+  const { V, Ra, Ke, eta, Qfric, rMode } = state;
   const fixedR = rMode === 'fixed30' ? 30 : null;
-  // 1. 依實機重負載轉速區間（λ 1.0–1.6）找氣動最佳點，避免算出不切實際的高轉速
-  let bestAero = { P: -1, p: pr.twist ? 52 : 34, lam: 1.5, d: null };
-  for (let p = pr.min; p <= pr.max; p += 4) {
-    const bl = makeBlade({ B, scale, pitch: p, twist: pr.twist, kind: pr.kind, lenCm });
+  let bestAero = { P: -1, p: state.twistDeg > 0.05 ? 52 : 34, lam: 1.5, d: null };
+  for (let p = min; p <= max; p += 4) {
+    const bl = buildBlade(p);
     for (const lam of [1.1, 1.35, 1.55]) {
       const d = bem(bl, lam, V, true);
       const netQ = eta * d.Q - Qfric;
@@ -751,17 +817,13 @@ function findBestPitch() {
       if (Pnet > bestAero.P) bestAero = { P: Pnet, p, lam, d };
     }
   }
-  if (!bestAero.d) {
-    const bl = makeBlade({ B, scale, pitch: bestAero.p, twist: pr.twist, kind: pr.kind, lenCm });
-    bestAero.d = bem(bl, 1.2, V, true);
-  }
-  // 2. 在氣動最佳角度附近同時最佳化（安裝角、齒輪比、負載電阻）
+  if (!bestAero.d) bestAero.d = bem(buildBlade(bestAero.p), 1.2, V, true);
   let best = { score: -1e9, p: bestAero.p, G: 30, RL: fixedR || 90 };
-  const pLo = Math.max(pr.min, bestAero.p - 6), pHi = Math.min(pr.max, bestAero.p + 6);
+  const pLo = Math.max(min, bestAero.p - 6), pHi = Math.min(max, bestAero.p + 6);
   const netQ = Math.max(0.015, eta * bestAero.d.Q - Qfric);
   const Gcands = [20, 25, 30, 35, 38, 40];
   for (let p = pLo; p <= pHi; p += 2) {
-    const bl = makeBlade({ B, scale, pitch: p, twist: pr.twist, kind: pr.kind, lenCm });
+    const bl = buildBlade(p);
     if (fixedR) {
       const G0 = Math.round(Math.sqrt(netQ * (Ra + fixedR) / (Ke * Ke * bestAero.d.Om)));
       const gs = [...new Set([clamp(G0, 15, 45), clamp(G0 - 3, 15, 45), clamp(G0 + 3, 15, 45), 20, 25, 30])];
@@ -806,33 +868,38 @@ function goPage(n) {
 
 /* ---------- PAGE 1 邏輯 ---------- */
 function updatePage1UI() {
-  $('p1-B-out').textContent = state.B + ' 片';
-  const diam = Math.round((R_ROOT * 100 + state.lenCm) * 2);
-  $('p1-len-out').textContent = state.lenCm + ' cm（整機直徑 ' + diam + ' cm）';
+  const diam = ((state.rRootMm / 10) + state.lenCm) * 2;
+  const avgChordCm = (state.cRootMm + state.cTipMm) / 20;
+  const ar = state.lenCm / Math.max(avgChordCm, 0.1);
   $('p1-len-note').textContent = diam > 100
-    ? '⚠️ 注意：整機直徑 ' + diam + ' cm 超過比賽上限 100 cm！請縮短至 43 cm 以內（老師建議 ≤ 40 cm）。'
-    : '輪轂半徑 6.6 cm，規則整機直徑上限 100 cm（老師建議 ≤ 40 cm）。';
-  $('p1-scale-out').textContent = Math.round(state.scale * 100) + '%（根 ' + Math.round(100 * state.scale) + '／尖 ' + Math.round(70 * state.scale) + ' mm）';
-  $('p1-V-out').textContent = state.V.toFixed(1) + ' m/s';
+    ? `⚠️ 注意：整機直徑 ${diam.toFixed(1)} cm 超過規則上限 100 cm！展弦比 ${ar.toFixed(1)}`
+    : `整機直徑 ${diam.toFixed(1)} cm（上限 100 cm）· 展弦比 ${ar.toFixed(1)}`;
+  $('p1-B').value = state.B; $('n-B').value = state.B;
+  $('p1-len').value = state.lenCm; $('n-len').value = state.lenCm;
+  $('p1-twist').value = state.twistDeg; $('n-twist').value = state.twistDeg;
+  $('p1-croot').value = state.cRootMm; $('n-croot').value = state.cRootMm;
+  $('p1-ctip').value = state.cTipMm; $('n-ctip').value = state.cTipMm;
+  $('p1-rroot').value = state.rRootMm; $('n-rroot').value = state.rRootMm;
+  $('p1-V').value = state.V; $('n-V').value = state.V;
   $('p1-Ra-out').textContent = state.Ra + ' Ω';
   $('p1-Ke-out').textContent = state.Ke.toFixed(3);
   $('p1-eta-out').textContent = Math.round(state.eta * 100) + '%';
   $('p1-Qf-out').textContent = state.Qfric.toFixed(2) + ' N·m';
-  document.querySelectorAll('#p1-kind button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === state.preset ? 'true' : 'false'));
+  document.querySelectorAll('#p1-airfoil button').forEach(b => b.setAttribute('aria-pressed', b.dataset.af === state.kind ? 'true' : 'false'));
   document.querySelectorAll('#p1-rmode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.rm === state.rMode ? 'true' : 'false'));
 }
 
 function applyP1Preset(name) {
-  if (name === 'm22v2') { state.preset = 'v2'; state.B = 7; state.lenCm = 40; state.scale = 1; state.V = 3.5; state.rMode = 'var'; }
-  else if (name === 'tunnelB') { state.preset = 'v2'; state.B = 7; state.lenCm = 40; state.scale = 1; state.V = 3.5; state.rMode = 'fixed30'; }
-  else if (name === 'lowwind') { state.preset = 'v2'; state.B = 7; state.lenCm = 40; state.scale = 1; state.V = 2.5; state.rMode = 'var'; }
-  $('p1-B').value = state.B; $('p1-len').value = state.lenCm; $('p1-scale').value = state.scale; $('p1-V').value = state.V;
+  state.kind = 'ClarkY'; state.B = 7; state.lenCm = 40; state.cRootMm = 100; state.cTipMm = 70; state.rRootMm = 66; state.twistDeg = 24.3;
+  if (name === 'm22v2') { state.V = 3.5; state.rMode = 'var'; }
+  else if (name === 'tunnelB') { state.V = 3.5; state.rMode = 'fixed30'; }
+  else if (name === 'lowwind') { state.V = 2.5; state.rMode = 'var'; }
   document.querySelectorAll('#p1-presets button').forEach(b => b.setAttribute('aria-pressed', b.dataset.pre === name ? 'true' : 'false'));
   updatePage1UI();
 }
 document.querySelectorAll('#p1-presets button').forEach(b => b.addEventListener('click', () => applyP1Preset(b.dataset.pre)));
-document.querySelectorAll('#p1-kind button').forEach(b => b.addEventListener('click', () => {
-  state.preset = b.dataset.p;
+document.querySelectorAll('#p1-airfoil button').forEach(b => b.addEventListener('click', () => {
+  state.kind = b.dataset.af;
   document.querySelectorAll('#p1-presets button').forEach(x => x.setAttribute('aria-pressed', 'false'));
   updatePage1UI();
 }));
@@ -841,42 +908,58 @@ document.querySelectorAll('#p1-rmode button').forEach(b => b.addEventListener('c
   document.querySelectorAll('#p1-presets button').forEach(x => x.setAttribute('aria-pressed', 'false'));
   updatePage1UI();
 }));
-['B','len','scale','V','Ra','Ke','eta','Qf'].forEach(k => {
+document.querySelectorAll('[data-tw]').forEach(b => b.addEventListener('click', () => {
+  state.twistDeg = +b.dataset.tw;
+  document.querySelectorAll('#p1-presets button').forEach(x => x.setAttribute('aria-pressed', 'false'));
+  updatePage1UI();
+}));
+
+function bindPair(idSuffix, key, minV, maxV) {
+  const apply = raw => {
+    const v = clamp(+raw || minV, minV, maxV);
+    state[key] = v;
+    document.querySelectorAll('#p1-presets button').forEach(x => x.setAttribute('aria-pressed', 'false'));
+    updatePage1UI();
+  };
+  $('p1-' + idSuffix).addEventListener('input', e => apply(e.target.value));
+  $('n-' + idSuffix).addEventListener('change', e => apply(e.target.value));
+}
+bindPair('B', 'B', 2, 12);
+bindPair('len', 'lenCm', 15, 45);
+bindPair('twist', 'twistDeg', 0, 40);
+bindPair('croot', 'cRootMm', 30, 180);
+bindPair('ctip', 'cTipMm', 20, 160);
+bindPair('rroot', 'rRootMm', 30, 120);
+bindPair('V', 'V', 2, 6);
+
+['Ra','Ke','eta','Qf'].forEach(k => {
   $('p1-' + k).addEventListener('input', e => {
     const v = +e.target.value;
-    if (k === 'B') state.B = v;
-    else if (k === 'len') state.lenCm = v;
-    else if (k === 'scale') state.scale = v;
-    else if (k === 'V') state.V = v;
-    else if (k === 'Ra') state.Ra = v;
+    if (k === 'Ra') state.Ra = v;
     else if (k === 'Ke') state.Ke = v;
     else if (k === 'eta') state.eta = v / 100;
     else if (k === 'Qf') state.Qfric = v;
-    if (!['Ra','Ke','eta','Qf'].includes(k)) {
-      document.querySelectorAll('#p1-presets button').forEach(x => x.setAttribute('aria-pressed', 'false'));
-    }
     updatePage1UI();
   });
 });
 
 function runSimulation() {
   findBestPitch();
-  const pr = PRESETS[state.preset];
-  $('p2-pitch').min = pr.min;
-  $('p2-pitch').max = pr.max;
+  const { min, max } = pitchBounds();
+  $('p2-pitch').min = min;
+  $('p2-pitch').max = max;
   $('p2-pitch').value = state.pitch;
   $('p2-gear').value = state.gear;
   $('p2-R').value = state.RL;
-  if (pr.twist === null) state.triMode = 'bem-mid';
-  $('p2-mode-box').hidden = pr.twist === null;
+  if (state.twistDeg <= 0.05) state.triMode = 'bem-mid';
+  $('p2-mode-box').hidden = state.twistDeg <= 0.05;
   goPage(2);
 }
 $('btn-run').addEventListener('click', runSimulation);
 
 /* ---------- PAGE 2 邏輯（建議設定 + 速度三角形 + 轉動小圖） ---------- */
 function calcTriState() {
-  const pr = PRESETS[state.preset];
-  const bl = makeBlade({ B: state.B, scale: state.scale, pitch: state.pitch, twist: pr.twist, kind: pr.kind, lenCm: state.lenCm });
+  const bl = buildBlade(state.pitch);
   const eq = solveCoupled(bl, state.V);
   state.blade = bl;
   state.det = eq.det;
@@ -885,13 +968,13 @@ function calcTriState() {
   state.E30 = eq.E30;
   state.Vout = eq.Vout;
   const det = eq.det;
-  if (state.triMode === 'bem-mid' || pr.twist === null) {
+  if (state.triMode === 'bem-mid' || state.twistDeg <= 0.05) {
     const th = bl.th[MID_J] / DEG, pd = det.phi[MID_J] / DEG, a = det.alpha[MID_J];
     const rMm = Math.round(bl.r[MID_J] * 1000);
     const rawPd = Math.atan(bl.R_TIP / (state.lam * bl.r[MID_J])) / DEG;
     return { th, pd, a, phi: det.phi[MID_J], aInd: det.a[MID_J], rawPd, rMm, section: '葉片中段', det, bl, eq };
   }
-  const th = state.pitch - TWIST_PHYS;
+  const th = state.pitch - state.twistDeg;
   const rawPhi = Math.atan(1 / state.lam), phi = (2 / 3) * rawPhi;
   const pd = phi / DEG, a = pd - th;
   return { th, pd, a, phi, aInd: 1 / 3, rawPd: rawPhi / DEG, rMm: Math.round(bl.R_TIP * 1000), section: '葉尖', det, bl, eq };
@@ -900,16 +983,17 @@ function calcTriState() {
 function setLine(el, x1, y1, x2, y2) { el.setAttribute('x1', x1); el.setAttribute('y1', y1); el.setAttribute('x2', x2); el.setAttribute('y2', y2); }
 
 function renderPage2() {
-  const pr = PRESETS[state.preset];
+  const hasTwist = state.twistDeg > 0.05;
+  const { min, max } = pitchBounds();
   const st = calcTriState();
   const { th, pd, a, phi, det, eq } = st;
   const rpm = eq.stuck ? 0 : Math.round(eq.rpm);
 
   $('p2-stuck').hidden = !eq.stuck;
-  $('p2-summary').textContent = `${pr.name} · ${state.B} 片 · ${state.lenCm} cm · 風速 ${state.V.toFixed(1)} m/s（${state.rMode === 'fixed30' ? '風洞 B 固定 30 Ω' : '電阻可調'}）`;
+  $('p2-summary').textContent = `${bladeTitle()} · ${state.B} 片 · 長 ${state.lenCm} cm · 寬 ${state.cRootMm}/${state.cTipMm} mm · 風速 ${state.V.toFixed(1)} m/s`;
   $('k-best').textContent = state.bestPitch + '°';
-  $('k-best-sub').textContent = pr.twist
-    ? `葉根 ${state.bestPitch}° ／ 葉尖約 ${Math.round(state.bestPitch - TWIST_PHYS)}°（主軸量 ${90 - state.bestPitch}°）`
+  $('k-best-sub').textContent = hasTwist
+    ? `葉根 ${state.bestPitch}° ／ 葉尖約 ${Math.round(state.bestPitch - state.twistDeg)}°（主軸量 ${90 - state.bestPitch}°）`
     : `無扭轉（主軸量 ${90 - state.bestPitch}°）`;
   $('k-gr').textContent = `1:${state.bestGear} ／ ${state.bestRL} Ω`;
   $('k-gr-sub').textContent = state.rMode === 'fixed30' ? '風洞 B 固定 30 Ω 最佳齒比' : '依暫估發電機建議之黃金搭配';
@@ -918,14 +1002,14 @@ function renderPage2() {
   $('k-e30').textContent = eq.stuck ? '0 J' : `${eq.E30.toFixed(1)} J`;
   $('k-e30-sub').textContent = eq.stuck ? '需調高電阻或降齒比' : `攻角 α ${a.toFixed(1)}° · 電壓約 ${eq.Vout.toFixed(1)} V`;
 
-  const [cls, lbl] = eq.stuck ? ['bad', '負載過重卡住'] : stateOf(a, pr.kind);
-  const ast = POLARS[pr.kind][2];
+  const [cls, lbl] = eq.stuck ? ['bad', '負載過重卡住'] : stateOf(a, state.kind);
+  const ast = POLARS[state.kind][2];
   $('p2-pill').className = 'pill ' + cls;
   $('p2-pill').textContent = lbl;
 
   $('p2-pitch').value = state.pitch;
-  $('p2-pitch-lbl').textContent = pr.twist ? '葉根安裝角（自己微調看看）' : '整片安裝角（無扭轉，自己微調看看）';
-  $('p2-pitch-out').textContent = pr.twist
+  $('p2-pitch-lbl').textContent = hasTwist ? '葉根安裝角（自己微調看看）' : '整片安裝角（無扭轉，自己微調看看）';
+  $('p2-pitch-out').textContent = hasTwist
     ? `根 ${state.pitch}°（${st.section} ${th.toFixed(1)}°）`
     : `${state.pitch}°`;
   $('p2-gear').value = state.gear;
@@ -933,8 +1017,8 @@ function renderPage2() {
   $('p2-R').value = state.RL;
   $('p2-R-out').textContent = state.RL + ' Ω';
 
-  const lowP = Math.max(pr.min, state.bestPitch - 20);
-  const highP = Math.min(pr.max, state.bestPitch + 12);
+  const lowP = Math.max(min, state.bestPitch - 20);
+  const highP = Math.min(max, state.bestPitch + 12);
   $('p2-cmp-low').textContent = `太小失速 (${lowP}°)`;
   $('p2-cmp-low').dataset.val = lowP;
   $('p2-cmp-high').textContent = `太陡對照 (${highP}°)`;
@@ -943,17 +1027,17 @@ function renderPage2() {
 
   document.querySelectorAll('#p2-mode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === state.triMode ? 'true' : 'false'));
 
-  if (state.triMode === 'bem-mid' || pr.twist === null) {
+  if (state.triMode === 'bem-mid' || !hasTwist) {
     $('tri-title').textContent = '葉片中段的速度三角形（BEM 含誘導修正）';
     $('tri-sub').textContent = `r = ${st.rMm} mm · 風由下往上吹`;
     $('svg-tv').textContent = '風速 V(1−a)';
     $('svg-chord-lbl').textContent = '橘虛線＝中段弦線（安裝角 θ）';
-    $('p2-model-note').textContent = pr.twist === null
+    $('p2-model-note').textContent = !hasTwist
       ? `無扭轉葉片雖然有平底弧面，但葉根到葉尖共用同一安裝角：看下方正面圖可發現內段（紅／失速）與外段（橘／灰）攻角不固定，無法整片都落在最佳範圍。`
       : `此段減速因子 a = ${st.aInd.toFixed(2)}（無誘導角 ${st.rawPd.toFixed(1)}°）。試試拉動上面三支滑桿：換齒輪比或電阻，轉速 λ 和攻角都會跟著改變！`;
   } else {
     $('tri-title').textContent = '葉尖切面的速度三角形（書上貝茲近似）';
-    $('tri-sub').textContent = '公式 φ = ⅔·arctan(1/λ) · 實體扭轉 24.3°';
+    $('tri-sub').textContent = `公式 φ = ⅔·arctan(1/λ) · 總扭轉 ${state.twistDeg.toFixed(1)}°`;
     $('svg-tv').textContent = '風速（貝茲減速）';
     $('svg-chord-lbl').textContent = '橘虛線＝葉尖弦線（安裝角 θ）';
     $('p2-model-note').textContent = `書上近似（a ≈ 1/3）：無誘導角 ${st.rawPd.toFixed(1)}° × ⅔ = φ ${pd.toFixed(1)}°。`;
@@ -1057,7 +1141,7 @@ function drawMiniRotor() {
       miniCtx.fill();
     }
   }
-  miniCtx.beginPath(); miniCtx.arc(cx, cy, R_ROOT * sc * 0.85, 0, 2 * Math.PI);
+  miniCtx.beginPath(); miniCtx.arc(cx, cy, bl.R_ROOT * sc * 0.85, 0, 2 * Math.PI);
   miniCtx.fillStyle = T.surface; miniCtx.fill();
   miniCtx.strokeStyle = T.ink; miniCtx.lineWidth = 1.5 * dpr; miniCtx.stroke();
 }
@@ -1277,7 +1361,7 @@ function updateLegend() {
 }
 
 function updatePage3Text() {
-  const pr = PRESETS[state.preset], ast = POLARS[af.kind][2];
+  const ast = POLARS[af.kind][2];
   const aVal = af.cmp ? af.cmp.alpha : af.alpha;
   const [cls, lbl] = stateOf(aVal, af.kind);
   $('p3-bem-pill').className = 'pill ' + cls;
@@ -1288,8 +1372,8 @@ function updatePage3Text() {
     ? `葉根 ${state.pitch}° · 中段 θ ${af.cmp.th.toFixed(0)}° · 攻角 α ${af.cmp.alpha.toFixed(1)}°`
     : `自訂攻角 α ${af.alpha}°`;
   $('p3-summary').textContent = af.cmp
-    ? `${pr.name} · 葉根 ${state.pitch}° → 中段安裝角 θ ${af.cmp.th.toFixed(1)}°、入流角 φ ${af.cmp.phi.toFixed(1)}°、攻角 α ${af.cmp.alpha.toFixed(1)}°`
-    : `${pr.name} · 手動調整攻角 α = ${af.alpha}°`;
+    ? `${bladeTitle()} · 葉根 ${state.pitch}° → 中段安裝角 θ ${af.cmp.th.toFixed(1)}°、入流角 φ ${af.cmp.phi.toFixed(1)}°、攻角 α ${af.cmp.alpha.toFixed(1)}°`
+    : `${bladeTitle()} · 手動調整攻角 α = ${af.alpha}°`;
 
   const ex = $('p3-explain');
   ex.className = 'callout ' + (cls === 'muted' ? '' : cls);
@@ -1302,17 +1386,17 @@ function updatePage3Text() {
 }
 
 function syncPage3FromState(fresh) {
-  const pr = PRESETS[state.preset];
-  const bl = makeBlade({ B: state.B, scale: state.scale, pitch: state.pitch, twist: pr.twist, kind: pr.kind, lenCm: state.lenCm });
+  const { min, max } = pitchBounds();
+  const bl = buildBlade(state.pitch);
   const eq = solveCoupled(bl, state.V);
   state.lam = eq.lam; state.stuck = eq.stuck;
   const det = eq.det;
-  af.kind = pr.kind;
+  af.kind = state.kind;
   const al = det.alpha[MID_J];
   af.alpha = Math.round(clamp(al, -5, 30));
   af.cmp = { th: bl.th[MID_J] / DEG, phi: det.phi[MID_J] / DEG, alpha: al };
-  const lowP = Math.max(pr.min, state.bestPitch - 20);
-  const highP = Math.min(pr.max, state.bestPitch + 12);
+  const lowP = Math.max(min, state.bestPitch - 20);
+  const highP = Math.min(max, state.bestPitch + 12);
   $('p3-low').textContent = `太小失速 (${lowP}°)`;
   $('p3-low').dataset.val = lowP;
   $('p3-best').textContent = `⭐ 建議最佳角 (${state.bestPitch}°)`;
