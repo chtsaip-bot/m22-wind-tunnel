@@ -262,8 +262,8 @@ footer { font-size: 12px; color: var(--muted); text-align: center; padding-top: 
         <span>Clark Y 扭轉 · 7 片 · 40 cm · 風速 3.5 · λ 1.5</span>
       </button>
       <button type="button" class="preset-card" data-pre="m22flat" aria-pressed="false">
-        <b>M22 預賽平板（中區 62.2 J）</b>
-        <span>巴爾沙木平板 · 7 片 · 40 cm · 風速 3.5 · λ 1.5</span>
+        <b>M22 預賽無扭轉葉片（中區 62.2 J）</b>
+        <span>平底弧面 · 無扭轉 · 7 片 · 40 cm · 風速 3.5 · λ 1.5</span>
       </button>
       <button type="button" class="preset-card" data-pre="lowwind" aria-pressed="false">
         <b>低風速測試（風洞 A）</b>
@@ -276,10 +276,10 @@ footer { font-size: 12px; color: var(--muted); text-align: center; padding-top: 
         <div class="row"><span>葉片款式（翼型與扭轉）</span></div>
         <div class="seg" id="p1-kind">
           <button type="button" data-p="v2" aria-pressed="true">3D 列印 v2<br>扭轉 Clark Y</button>
-          <button type="button" data-p="flat" aria-pressed="false">巴爾沙木<br>無扭轉平板</button>
+          <button type="button" data-p="flat" aria-pressed="false">預賽巴爾沙木<br>無扭轉（平底弧面）</button>
           <button type="button" data-p="b" aria-pressed="false">B 版<br>扭轉彎板</button>
         </div>
-        <p class="note">3D 列印 v2 實體從葉根到葉尖扭轉 24.3°（葉根 40 mm 平台不扭轉）。</p>
+        <p class="note">3D 列印 v2 有 24.3° 扭轉，讓整片攻角接近最佳；預賽葉片雖有平面與弧面，但沒有扭轉，導致葉根到葉尖的攻角不固定。</p>
       </div>
 
       <div class="field">
@@ -523,9 +523,9 @@ const POLARS = {
   'ClarkY': [0.35, 0.070, 10.0, 0.045, 0.00045],
 };
 const PRESETS = {
-  v2:   { kind: 'ClarkY', twist: 'v2',   name: '3D 列印 v2（Clark Y 扭轉）', min: 20, max: 75 },
-  flat: { kind: '平板',   twist: null,   name: '巴爾沙木平板（無扭轉）',     min: 2,  max: 60 },
-  b:    { kind: '彎板',   twist: 'v2',   name: 'B 版（扭轉彎板）',           min: 20, max: 75 },
+  v2:   { kind: 'ClarkY', twist: 'v2',   name: '3D 列印 v2（Clark Y 扭轉）',         min: 20, max: 75 },
+  flat: { kind: 'ClarkY', twist: null,   name: '預賽巴爾沙木（平底弧面、無扭轉）', min: 5,  max: 65 },
+  b:    { kind: '彎板',   twist: 'v2',   name: 'B 版（扭轉彎板）',                   min: 20, max: 75 },
 };
 const RHO = 1.2, NU_AIR = 1.5e-5, R_ROOT = 0.066, N_EL = 40, TWIST_PHYS = 24.3, MID_J = 20;
 const PHI_GRID = Array.from({ length: 300 }, (_, i) => 1e-3 + (Math.PI / 2 - 1e-3) * i / 299);
@@ -775,7 +775,7 @@ function renderPage2() {
   $('k-best').textContent = state.bestPitch + '°';
   $('k-best-sub').textContent = pr.twist
     ? `葉根 ${state.bestPitch}° ／ 實體葉尖約 ${Math.round(state.bestPitch - TWIST_PHYS)}°`
-    : '整片平板統一安裝角';
+    : '整片無扭轉（葉根到葉尖同角度，攻角不固定）';
   $('k-alpha').textContent = a.toFixed(1) + '°';
   const ast = POLARS[pr.kind][2];
   $('k-alpha-sub').textContent = `${pr.kind} 最佳範圍 4～${ast - 1}°`;
@@ -787,7 +787,7 @@ function renderPage2() {
   $('p2-pill').textContent = lbl;
 
   $('p2-pitch').value = state.pitch;
-  $('p2-pitch-lbl').textContent = pr.twist ? '葉根安裝角（自己拉看看）' : '平板安裝角（自己拉看看）';
+  $('p2-pitch-lbl').textContent = pr.twist ? '葉根安裝角（自己拉看看）' : '整片安裝角（無扭轉，自己拉看看）';
   $('p2-pitch-out').textContent = pr.twist
     ? `根 ${state.pitch}°（${st.section} ${th.toFixed(1)}°）`
     : `${state.pitch}°`;
@@ -807,7 +807,9 @@ function renderPage2() {
     $('tri-sub').textContent = `r = ${st.rMm} mm · 風由下往上吹`;
     $('svg-tv').textContent = '風速 V(1−a)';
     $('svg-chord-lbl').textContent = '橘虛線＝中段弦線（安裝角 θ）';
-    $('p2-model-note').textContent = `此段減速因子 a = ${st.aInd.toFixed(2)}（無誘導角 ${st.rawPd.toFixed(1)}°）。轉越慢（λ 越小），風越斜、建議安裝角越陡。`;
+    $('p2-model-note').textContent = pr.twist === null
+      ? `無扭轉葉片雖然有平底弧面，但葉根到葉尖共用同一安裝角：看下方正面圖可發現內段（紅／失速）與外段（橘／灰）攻角不固定，無法整片都落在最佳範圍。`
+      : `此段減速因子 a = ${st.aInd.toFixed(2)}（無誘導角 ${st.rawPd.toFixed(1)}°）。轉越慢（λ 越小），風越斜、建議安裝角越陡。`;
   } else {
     $('tri-title').textContent = '葉尖切面的速度三角形（書上貝茲近似）';
     $('tri-sub').textContent = '公式 φ = ⅔·arctan(1/λ) · 實體扭轉 24.3°';
