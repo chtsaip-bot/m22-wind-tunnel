@@ -1,0 +1,1422 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M22 虛擬風洞動畫</title>
+<meta name="robots" content="noindex,nofollow">
+
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* 版面：標題 + 兩個分頁。每頁左邊是「觀察窗」（大畫面），右邊是控制和讀數；窄螢幕改成上下排 */
+:root {
+  --bg: #eef2f4;
+  --surface: #ffffff;
+  --ink: #14212b;
+  --muted: #5b6c78;
+  --line: #d2dbe2;
+  --faint: #e6ecf0;
+  --accent: #0b7ba6;
+  --on-accent: #ffffff;
+  --accent-soft: #d7edf5;
+  --good: #2e8650;
+  --warn: #b8640f;
+  --bad: #c03a2d;
+  --font-display: "Space Grotesk", "Noto Sans TC", "PingFang TC", system-ui, sans-serif;
+  --font-body: "Noto Sans TC", "PingFang TC", "Heiti TC", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d151b; --surface: #152029; --ink: #e3ecf2; --muted: #93a4b1; --line: #273641; --faint: #1c2a34;
+    --accent: #4cb6dd; --on-accent: #06141c; --accent-soft: #15384a;
+    --good: #5cc282; --warn: #e89a4c; --bad: #ef6c5e; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d151b; --surface: #152029; --ink: #e3ecf2; --muted: #93a4b1; --line: #273641; --faint: #1c2a34;
+  --accent: #4cb6dd; --on-accent: #06141c; --accent-soft: #15384a;
+  --good: #5cc282; --warn: #e89a4c; --bad: #ef6c5e; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 48px;
+}
+.wrap { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(24px, 4vw, 34px); line-height: 1.2; margin: 2px 0 0; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-size: 17px; margin: 0; text-wrap: balance; }
+h3 { font-size: 14px; font-weight: 700; margin: 0; }
+.lede { color: var(--muted); max-width: 68ch; margin: 6px 0 0; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tab {
+  appearance: none; border: 0; background: none; font: inherit; font-weight: 500; color: var(--muted);
+  padding: 10px 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; white-space: nowrap;
+}
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 20px; align-items: start; }
+@media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.tunnel { position: relative; background: #0a141c; border-radius: 6px; overflow: hidden; width: 100%; aspect-ratio: 300 / 120; max-width: 100%; }
+.tunnel canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hud { position: absolute; left: 10px; top: 6px; right: 10px; display: flex; justify-content: space-between; gap: 8px;
+  font-family: var(--font-mono); font-size: 12px; color: #cfe2ec; pointer-events: none; }
+.hud span { background: rgba(10, 20, 28, .55); padding: 1px 6px; border-radius: 3px; }
+.legend { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.ramp { width: 160px; max-width: 40vw; height: 10px; border-radius: 2px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field > .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; color: var(--muted); }
+.field output, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink); }
+input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
+select { font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { flex: 1 1 0; min-width: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; line-height: 1.3; padding: 8px 4px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+details.more > summary { cursor: pointer; color: var(--accent); font-size: 13px; margin: 6px 0; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.check input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 6px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn:disabled { opacity: .55; cursor: progress; }
+.readouts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
+.ro { display: flex; flex-direction: column; min-width: 0; }
+.ro .k { font-size: 12px; color: var(--muted); }
+.ro .v { font-family: var(--font-mono); font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.ro .u { font-size: 12px; color: var(--muted); margin-left: 2px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; padding: 1px 10px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.pill.good { color: var(--good); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); } .pill.muted { color: var(--muted); }
+.note { font-size: 13px; color: var(--muted); margin: 0; }
+.divider { border: 0; border-top: 1px solid var(--line); margin: 0; }
+.look { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 640px) { .look { grid-template-columns: minmax(0, 1fr); } }
+.look div { font-size: 14px; }
+.look b { display: block; font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--accent); letter-spacing: .03em; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.cv { width: 100%; display: block; max-width: 100%; touch-action: manipulation; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 700px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); }
+.chips span { display: inline-flex; align-items: center; gap: 6px; }
+.chips i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 13px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.spark { width: 100%; height: 48px; display: block; }
+footer { font-size: 13px; color: var(--muted); max-width: 75ch; }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">KidWind 2026 · M22 興光風耀</div>
+    <h1>M22 虛擬風洞動畫</h1>
+    <p class="lede">三個可以操作的動畫：第一個用流體模擬看風吹過葉片切面，第二個把 BEM 模擬的結果畫成轉動的風機，第三個用速度三角形說明轉速、安裝角和攻角的關係。三個都是看「趨勢」用的，數字不能當成實測值。</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="動畫">
+    <button class="tab" role="tab" id="tab-airfoil" data-view="airfoil" aria-controls="view-airfoil">翼剖面流場</button>
+    <button class="tab" role="tab" id="tab-rotor" data-view="rotor" aria-controls="view-rotor">轉動葉片</button>
+    <button class="tab" role="tab" id="tab-aoa" data-view="aoa" aria-controls="view-aoa">攻角與安裝角</button>
+  </nav>
+
+  <!-- ===================== 翼剖面流場 ===================== -->
+  <section id="view-airfoil" role="tabpanel" aria-labelledby="tab-airfoil" class="layout">
+    <div class="main">
+      <div class="tunnel" id="tunnel">
+        <canvas id="lbm" aria-label="風吹過葉片切面的流場動畫"></canvas>
+        <div class="hud"><span>風 → </span><span id="hud-right">α 10°</span></div>
+      </div>
+      <div class="legend" id="legend"></div>
+      <div class="look">
+        <div><b>攻角最佳（Clark Y 約 4～9°）</b>煙線貼著葉片上下兩面走，後面只拖一條細細的尾流，升力穩定、阻力小。</div>
+        <div><b>接近失速（約 9～11°，LBM 低雷諾數會提早出現）</b>葉片上表面的氣流開始離開表面，後面出現一顆顆輪流甩出的渦流，升力開始上下擺動。</div>
+        <div><b>失速（> 11°，大攻角更明顯）</b>整個上表面都是亂流，阻力變很大、升阻比掉下來。</div>
+      </div>
+      <p class="note">這是 2D 格子波茲曼法（LBM）流體模擬，電腦把空氣當成很多小格子，每格計算空氣怎麼流動。為了能在網頁上即時算，模擬的雷諾數約 350，真實葉片約 2～6 萬，所以真的葉片失速角會比畫面上稍大、渦流也更細碎。請用它來看「攻角變大時流場怎麼變」，不要直接拿升力係數去算功率。</p>
+    </div>
+
+    <aside class="panel" aria-label="流場控制">
+      <div class="field">
+        <div class="row"><span>不同安裝角比較（v2 葉片中段，固定同一 λ）</span></div>
+        <div class="seg" id="af-cmp">
+          <button type="button" data-cmp="32" aria-pressed="false">32°<br>原設計</button>
+          <button type="button" data-cmp="52" aria-pressed="false">52°<br>自測最佳</button>
+          <button type="button" data-cmp="64" aria-pressed="false">64°<br>太陡對照</button>
+        </div>
+        <div class="row"><label for="af-root">葉根安裝角（量平台）</label><output id="af-root-out">—</output></div>
+        <input type="range" id="af-root" min="20" max="70" step="1" value="52">
+        <div class="row"><label for="af-lam">假設轉速：葉尖速比 λ</label><output id="af-lam-out">1.5</output></div>
+        <input type="range" id="af-lam" min="0.8" max="3" step="0.1" value="1.5">
+        <p class="note" id="af-cmp-note">按一個角度：在「固定同一轉速 λ」下看葉片中段感受到的相對風、安裝角 θ 和攻角 α（λ 1.5 時 64° 太陡無升力；若轉速降到 λ 1.0 則為最佳，尚未實測，測試單下一組為 60°）。</p>
+      </div>
+      <hr class="divider">
+      <div class="field">
+        <div class="row"><span>葉片切面</span></div>
+        <div class="seg" id="af-shape">
+          <button type="button" data-kind="平板" aria-pressed="true">平板<br>巴爾沙木</button>
+          <button type="button" data-kind="彎板" aria-pressed="false">彎板 5%<br>B 版</button>
+          <button type="button" data-kind="ClarkY" aria-pressed="false">Clark Y<br>3D 列印 v2</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="row"><label for="af-alpha">攻角 α（風和葉片的夾角）</label><output id="af-alpha-out">10°</output></div>
+        <input type="range" id="af-alpha" min="-5" max="30" step="1" value="10">
+      </div>
+      <div class="field">
+        <div class="row"><label for="af-mode">顏色顯示</label></div>
+        <select id="af-mode">
+          <option value="vort">渦度（空氣旋轉的方向）</option>
+          <option value="speed">風速</option>
+          <option value="smoke">只看煙線</option>
+        </select>
+      </div>
+      <label class="check"><input type="checkbox" id="af-smoke" checked> 顯示煙線</label>
+      <div class="btnrow">
+        <button type="button" class="btn" id="af-pause">暫停</button>
+        <button type="button" class="btn" id="af-reset">重新開始</button>
+      </div>
+      <hr class="divider">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <h2>模擬讀數</h2><span class="pill muted" id="af-state">穩定中</span>
+      </div>
+      <div class="readouts">
+        <div class="ro"><span class="k">升力係數 Cl</span><span class="v" id="af-cl">—</span></div>
+        <div class="ro"><span class="k">阻力係數 Cd</span><span class="v" id="af-cd">—</span></div>
+        <div class="ro"><span class="k">升阻比 L/D</span><span class="v" id="af-ld">—</span></div>
+      </div>
+      <div class="field">
+        <div class="row"><span>升力隨時間變化</span><span id="af-osc" class="mono">—</span></div>
+        <canvas class="spark" id="af-spark" aria-label="升力係數隨時間變化的小圖"></canvas>
+        <p class="note">線越平代表氣流越穩；上下規律擺動代表後面在甩渦流。</p>
+      </div>
+      <div class="field">
+        <div class="row"><span>BEM 翼型模型的判斷</span></div>
+        <div><span class="pill" id="af-bem">—</span></div>
+        <p class="note" id="af-bem-note"></p>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ===================== 轉動葉片 ===================== -->
+  <section id="view-rotor" role="tabpanel" aria-labelledby="tab-rotor" class="layout" hidden>
+    <div class="main">
+      <div class="pair">
+        <div class="card">
+          <div class="head"><h2>正面看（從風扇往風機看／迎風面）</h2><span class="note" id="rt-spin-note">迎風看順時針轉（同 M22 實機）· 動畫放慢 10 倍</span></div>
+          <canvas class="cv" id="rt-front" aria-label="風機正面轉動動畫，每段葉片依狀態上色"></canvas>
+          <div class="chips" id="rt-chips"></div>
+          <p class="note">點葉片可以選要看哪一段。</p>
+        </div>
+        <div class="card">
+          <div class="head"><h2>這一段的速度三角形</h2><span class="pill" id="rt-sel-pill">—</span></div>
+          <canvas class="cv" id="rt-tri" aria-label="選取葉段的速度三角形與攻角"></canvas>
+          <dl class="kv" id="rt-sel-kv"></dl>
+        </div>
+      </div>
+      <div class="card">
+        <div class="head"><h2>側面看：風經過葉輪會變慢</h2><span class="note" id="rt-side-note"></span></div>
+        <canvas class="cv" id="rt-side" aria-label="側面看氣流經過葉輪變慢、流管變粗"></canvas>
+        <p class="note">葉輪把風的能量拿走，所以風在葉輪後面變慢；空氣變慢就要佔更大的空間，流管（虛線）會變粗。點的顏色越橘代表越慢。</p>
+      </div>
+      <div class="card">
+        <div class="head"><h2>效率曲線</h2><span class="note">橫軸：葉尖速比 λ（葉尖速度 ÷ 風速）</span></div>
+        <canvas class="cv" id="rt-cp" aria-label="效率 Cp 對葉尖速比的曲線"></canvas>
+        <p class="note">紅點是目前的轉速。點曲線也可以改轉速。Betz 極限 0.593 是任何風機都不可能超過的理論上限。</p>
+      </div>
+    </div>
+
+    <aside class="panel" aria-label="轉動葉片控制">
+      <div class="field">
+        <div class="row"><span>葉片款式</span></div>
+        <div class="seg" id="rt-preset">
+          <button type="button" data-p="flat" aria-pressed="false">寬長平板<br>中區</button>
+          <button type="button" data-p="v2" aria-pressed="true">3D 列印 v2<br>扭轉 Clark Y</button>
+          <button type="button" data-p="b" aria-pressed="false">B 版<br>扭轉彎板</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="row"><label for="rt-pitch" id="rt-pitch-label">葉根安裝角（量平台）</label><output id="rt-pitch-out">根 52°</output></div>
+        <input type="range" id="rt-pitch" min="20" max="70" step="1" value="52">
+      </div>
+      <div class="field">
+        <div class="row"><label for="rt-lam">假設葉尖速比 λ（轉多快）</label><output id="rt-lam-out">1.50</output></div>
+        <input type="range" id="rt-lam" min="0.5" max="6" step="0.05" value="1.5">
+        <p class="note">真實 λ 尚未拍片實測（待 240 fps 慢動作確認）。書上依尾流間距估 λ ≈ 0.85–1.0（算葉尖得 52°）；BEM 整片模擬在 λ ≈ 1.5 時最佳角落在 52–53°，若真實 λ ≈ 1.0 則預測 60–63° 更高。</p>
+      </div>
+      <div class="field">
+        <div class="row"><span>快速套用（v2 葉片，預設 λ 1.5；實體葉尖 ＝ 葉根 − 24.3°）</span></div>
+        <div class="btnrow">
+          <button type="button" class="btn" data-quick="52">自測最佳 52°／28°</button>
+          <button type="button" class="btn" data-quick="32">原設計 32°／8°</button>
+          <button type="button" class="btn" data-quick="60">下一組待測 60°／36°</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="row"><label for="rt-B">葉片數</label><output id="rt-B-out">7 片</output></div>
+        <input type="range" id="rt-B" min="3" max="8" step="1" value="7">
+      </div>
+      <div class="field">
+        <div class="row"><label for="rt-scale">葉寬</label><output id="rt-scale-out">根 100／尖 70 mm</output></div>
+        <input type="range" id="rt-scale" min="0.5" max="1.3" step="0.05" value="1">
+      </div>
+      <div class="field">
+        <div class="row"><label for="rt-V">風速</label><output id="rt-V-out">3.5 m/s</output></div>
+        <input type="range" id="rt-V" min="2" max="6" step="0.5" value="3.5">
+        <p class="note">依 2026 亞洲聯賽規則書 V2.3：風洞 A 2–3 m/s（初始 2 Ω 可調）、風洞 B 3–4 m/s（固定 30 Ω），預設取風洞 B 中間值 3.5 m/s。</p>
+      </div>
+      <div class="field">
+        <div class="row"><label for="rt-sel">看哪一段</label><output id="rt-sel-out">—</output></div>
+        <input type="range" id="rt-sel" min="0" max="39" step="1" value="20">
+      </div>
+      <div class="field">
+        <div class="row"><label for="rt-color">葉片顏色</label></div>
+        <select id="rt-color">
+          <option value="alpha">攻角狀態（有沒有失速）</option>
+          <option value="power">每段出力多少</option>
+        </select>
+      </div>
+      <label class="check"><input type="checkbox" id="rt-spin" checked> 轉動動畫</label>
+      <div class="btnrow">
+        <button type="button" class="btn" id="rt-best">找這個轉速的最佳角度</button>
+        <button type="button" class="btn primary" id="rt-send">用這段的攻角看流場</button>
+      </div>
+      <hr class="divider">
+      <h2>氣動理論估計（僅看趨勢）</h2>
+      <div class="readouts">
+        <div class="ro"><span class="k">氣動效率 Cp</span><span class="v" id="rt-cpv">—</span></div>
+        <div class="ro"><span class="k">氣動功率（未扣損耗）</span><span class="v"><span id="rt-P">—</span><span class="u">W</span></span></div>
+        <div class="ro"><span class="k">葉輪轉速</span><span class="v"><span id="rt-rpm">—</span><span class="u">rpm</span></span></div>
+        <div class="ro"><span class="k">氣動扭力</span><span class="v"><span id="rt-Q">—</span><span class="u">N·m</span></span></div>
+        <div class="ro"><span class="k">氣動 30 秒能量</span><span class="v"><span id="rt-E">—</span><span class="u">J</span></span></div>
+        <div class="ro"><span class="k">該角度最高 Cp</span><span class="v" id="rt-cpmax">—</span></div>
+      </div>
+      <p class="note"><b>僅供比較趨勢，不可直接對照實測焦耳數</b>：以上未扣齒輪摩擦、發電機效率與風洞亂流。參考實測：中區預賽 62.2 J（寬長平板、1:30，平均 ≈ 2.07 W）；11/25 自測 64 J（3D 列印 v2、葉根 52°、1:38，平均 ≈ 2.13 W）。</p>
+    </aside>
+  </section>
+
+  <!-- ===================== 攻角與安裝角 ===================== -->
+  <section id="view-aoa" role="tabpanel" aria-labelledby="tab-aoa" class="layout" hidden>
+    <div class="main">
+      <div class="card">
+        <div class="head"><h2 id="aoa-title">葉片中段的速度三角形（BEM 含誘導修正）</h2><span class="note" id="aoa-sub">r = 271 mm（與翼剖面／轉動葉片分頁同段），風由下往上吹</span></div>
+        <svg class="cv" style="max-width:560px;margin:0 auto" viewBox="0 0 380 300" role="img" aria-label="風速、旋轉造成的迎面風與相對風的合成，以及葉片弦線與攻角">
+          <defs><marker id="aoa-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+          <line x1="20" y1="90" x2="360" y2="90" style="stroke:var(--muted)" stroke-width="0.6" stroke-dasharray="4 4"/>
+          <text x="300" y="80" font-size="12" style="fill:var(--muted)">旋轉平面</text>
+          <line x1="330" y1="32" x2="270" y2="32" style="stroke:var(--warn)" stroke-width="2" marker-end="url(#aoa-arrow)"/>
+          <text x="250" y="52" font-size="12" style="fill:var(--muted)">葉片運動方向</text>
+          <g id="aoa-blade" transform="translate(230,90)">
+            <line x1="-110" y1="0" x2="110" y2="0" style="stroke:var(--warn)" stroke-width="0.8" stroke-dasharray="3 3"/>
+            <path d="M-60 0 C-55 -9 -25 -12 0 -10 C25 -8 45 -4 60 0 C40 1 15 3 0 4 C-25 5 -50 5 -60 0 Z" style="fill:var(--faint);stroke:var(--warn)" stroke-width="1"/>
+          </g>
+          <line id="aoa-wr" stroke="#7F77DD" stroke-width="2" marker-end="url(#aoa-arrow)"/>
+          <line id="aoa-vv" style="stroke:var(--good)" stroke-width="2" marker-end="url(#aoa-arrow)"/>
+          <line id="aoa-ww" style="stroke:var(--accent)" stroke-width="2.5" marker-end="url(#aoa-arrow)"/>
+          <text id="aoa-tw" font-size="12" style="fill:var(--accent)">相對風 W</text>
+          <text id="aoa-tv" font-size="12" style="fill:var(--good)">風速 V(1−a)</text>
+          <text id="aoa-tr" font-size="12" fill="#7F77DD">旋轉造成的迎面風 ωr</text>
+          <text id="aoa-chord-lbl" x="20" y="22" font-size="12" style="fill:var(--muted)">橘虛線＝該段弦線（安裝角 θ）</text>
+          <line id="aoa-wx" style="stroke:var(--accent)" stroke-width="0.8" stroke-dasharray="3 3"/>
+          <path id="aoa-tharc" fill="none" stroke-width="1.8" style="stroke:var(--warn)"/>
+          <text id="aoa-tht" font-size="12" font-weight="600" text-anchor="middle" style="fill:var(--warn)"></text>
+          <path id="aoa-pharc" fill="none" stroke-width="1.8" style="stroke:var(--accent)"/>
+          <text id="aoa-pht" font-size="12" font-weight="600" style="fill:var(--accent)"></text>
+          <path id="aoa-arc" fill="none" stroke-width="2"/>
+          <text id="aoa-arct" font-size="13" font-weight="600" text-anchor="middle"></text>
+          <text id="aoa-big" x="20" y="46" font-size="15" font-weight="700"></text>
+        </svg>
+      </div>
+      <div class="card">
+        <h2>重點</h2>
+        <p class="note">攻角 α ＝ 入流角 φ − 安裝角 θ；Clark Y 最佳範圍統一為 <b>4～9°</b>（9～11° 接近失速，&gt; 11° 失速）。</p>
+        <details class="more"><summary>看更多（兩種算法怎麼對上 52°？）</summary>
+        <p class="note">α = φ − θ。轉越快（或越靠葉尖），相對風越平、φ 越小，安裝角 θ 就要越小，這就是葉片從葉根到葉尖實體扭轉 24.3°（STL 葉尖修圓實測；公式算至最外端理論為 24.8°）的原因。</p>
+        <p class="note"><b>為什麼書上寫 λ ≈ 0.85–1.0、BEM 預設用 λ = 1.5，卻都指向 52°？</b><br>
+        ① <b>書上／測試單算法</b>（切換到「書上貝茲近似」）：用尾流間距估 λ ≈ 0.85–1.0，並在葉尖套理想貝茲減速 φ ≈ ⅔·arctan(1/λ)。λ = 0.85 時葉尖 φ ≈ 33.1°、扣攻角 5° 得葉尖 28° → 葉根 <b>52°</b>。<br>
+        ② <b>BEM 整片模擬</b>（預設「BEM 含誘導」）：依 40 段升阻力算出真實減速因子 a（低轉速時中段 a 僅約 0.1，小於貝茲理想 1/3）。在假設 λ = 1.5 下，葉根 <b>52°</b> 讓中段 α ≈ 8.4°、整台 Cp 接近最高；若真實 λ 接近 1.0，BEM 會預測 <b>60–63°</b> 更好。</p>
+        <p class="note">目前尚未實測轉速，下一步用 240 fps 慢動作拍轉速算出真實 λ，並實測測試單下一組 60°，就能驗證哪一個 λ 最接近實機。11/25 自測 3D 列印 52°（1:38）得 64 J。</p>
+        </details>
+      </div>
+    </div>
+    <aside class="panel" aria-label="攻角控制">
+      <div class="field">
+        <div class="row"><span>計算模型與切面位置</span></div>
+        <div class="seg" id="aoa-mode">
+          <button type="button" data-mode="bem-mid" aria-pressed="true">BEM 中段<br>含誘導（對齊模擬）</button>
+          <button type="button" data-mode="betz-tip" aria-pressed="false">書上貝茲近似<br>葉尖 ⅔·arctan</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="row"><span>快速對照兩種算法</span></div>
+        <div class="btnrow">
+          <button type="button" class="btn" id="aoa-p-bem">BEM 估 λ 1.5 / 52°</button>
+          <button type="button" class="btn" id="aoa-p-book">書上估 λ 0.9 / 52°</button>
+        </div>
+      </div>
+      <div class="field"><div class="row"><span>假設葉尖速比 λ（葉尖速度 ÷ 風速）</span><output id="aoa-lo">1.5</output></div><input type="range" id="aoa-lam" min="0.5" max="6" step="0.1" value="1.5"></div>
+      <div class="field"><div class="row"><span>葉根安裝角（L 片上調）</span><output id="aoa-to">52°</output></div><input type="range" id="aoa-th" min="20" max="95" step="1" value="52"></div>
+      <div class="readouts">
+        <div class="ro"><span class="k">入流角 φ</span><span class="v" id="aoa-ph">—</span></div>
+        <div class="ro"><span class="k">攻角 α</span><span class="v" id="aoa-al">—</span></div>
+        <div class="ro"><span class="k">換算：從主軸量</span><span class="v" id="aoa-ax">—</span></div>
+      </div>
+      <p class="note" id="aoa-model-note">本模式直接使用與「轉動葉片」相同的 BEM 誘導因子（a、a′），避免無誘導簡化式造成與前兩頁數字打架。從主軸量 ＝ 90° − 葉根安裝角。</p>
+      <span class="pill" id="aoa-msg">—</span>
+      <p class="note" id="aoa-extra-note"></p>
+      <div class="btnrow">
+        <button type="button" class="btn primary" id="aoa-opt">調到最佳攻角（α ≈ 7°）</button>
+      </div>
+    </aside>
+  </section>
+
+  <footer>算法：流場用 D2Q9 格子波茲曼法；轉動葉片與攻角 BEM 模式使用和 <span class="mono">bem_sim.py</span> 相同的 BEM 公式（Prandtl 葉尖／葉根損失、Buhl 修正、低雷諾數翼型近似）。扭轉葉片依實體 STL 規格：葉根 40 mm 平台不扭轉，實體扭轉 24.3°（公式算至最外端理論為 24.8°）。</footer>
+</div>
+
+<script>
+(function () {
+'use strict';
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const DEG = Math.PI / 180;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 主題顏色（給 canvas 用） ---------- */
+const T = {};
+let themeTick = 0;
+function readTheme() {
+  const cs = getComputedStyle(document.documentElement);
+  ['ink', 'muted', 'line', 'faint', 'accent', 'accent-soft', 'good', 'warn', 'bad', 'surface', 'bg'].forEach(k => T[k] = cs.getPropertyValue('--' + k).trim());
+  themeTick++;
+}
+readTheme();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readTheme);
+new MutationObserver(readTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+/* ---------- 分頁 ---------- */
+const views = ['airfoil', 'rotor', 'aoa'];
+let current = 'airfoil';
+function show(name) {
+  if (!views.includes(name)) name = 'airfoil';
+  current = name;
+  views.forEach(v => {
+    document.getElementById('view-' + v).hidden = v !== name;
+    document.getElementById('tab-' + v).setAttribute('aria-selected', v === name ? 'true' : 'false');
+  });
+  sizeAll();
+  rtDirty = true;
+}
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+  if (location.hash.slice(1) === b.dataset.view) show(b.dataset.view); else location.hash = b.dataset.view;
+}));
+addEventListener('hashchange', () => show(location.hash.slice(1)));
+
+/* ---------- 翼型外形（弦長 = 1） ---------- */
+function profile(kind, x) {
+  if (kind === '平板') return [-0.018, 0.018];
+  let m, p, t;
+  if (kind === '彎板') { m = 0.05; p = 0.5; t = 0.036; } else { m = 0.035; p = 0.4; t = 0.11; }
+  const yc = x < p ? m / (p * p) * (2 * p * x - x * x) : m / ((1 - p) * (1 - p)) * ((1 - 2 * p) + 2 * p * x - x * x);
+  const yt = kind === '彎板' ? t / 2
+    : 5 * t * (0.2969 * Math.sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * x ** 3 - 0.1015 * x ** 4);
+  return [yc - yt, yc + yt];
+}
+function outline(kind, n = 60) { // 回傳 [x,y] 點列，從後緣沿上表面到前緣，再沿下表面回後緣
+  const pts = [];
+  for (let i = 0; i <= n; i++) { const x = 1 - (1 - Math.cos(Math.PI * i / n)) / 2; pts.push([x, profile(kind, x)[1]]); }
+  for (let i = 0; i <= n; i++) { const x = (1 - Math.cos(Math.PI * i / n)) / 2; pts.push([x, profile(kind, x)[0]]); }
+  return pts;
+}
+
+/* =====================================================================
+   一、格子波茲曼（D2Q9）流場
+   ===================================================================== */
+const NX = 300, NY = 120, N = NX * NY;
+const U0 = 0.1, NU_LB = 0.02, OMEGA = 1 / (3 * NU_LB + 0.5);
+const CHORD = 70, PX = 95, PY = 60;
+const CX = [0, 1, 0, -1, 0, 1, -1, -1, 1], CY = [0, 0, 1, 0, -1, 1, 1, -1, -1];
+const OPP = [0, 3, 4, 1, 2, 7, 8, 5, 6];
+const W9 = [4 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 36, 1 / 36, 1 / 36, 1 / 36];
+const OFF = CX.map((c, i) => c + CY[i] * NX);
+const FEQ_IN = W9.map((w, i) => { const cu = CX[i] * U0; return w * (1 + 3 * cu + 4.5 * cu * cu - 1.5 * U0 * U0); });
+let f = new Float32Array(9 * N), g = new Float32Array(9 * N);
+const ux = new Float32Array(N), uy = new Float32Array(N);
+let solid = new Uint8Array(N);
+const af = { cmp: null, kind: '平板', alpha: 10, running: true, mode: 'vort', smoke: true,
+  steps: 0, since: 0, cl: 0, cd: 0, clHist: [], spf: 6 };
+
+function lbInit() {
+  for (let i = 0; i < 9; i++) f.fill(FEQ_IN[i], i * N, (i + 1) * N);
+  ux.fill(U0); uy.fill(0);
+  af.since = 0; af.clHist.length = 0;
+  buildMask(true);
+  pClear();
+}
+function buildMask(fresh) {
+  const ca = Math.cos(af.alpha * DEG), sa = Math.sin(af.alpha * DEG);
+  const nm = new Uint8Array(N);
+  for (let y = 1; y < NY - 1; y++) for (let x = 1; x < NX - 1; x++) {
+    const px = (x - PX) / CHORD, py = (y - PY) / CHORD;
+    const xa = ca * px - sa * py + 0.25, ya = sa * px + ca * py;
+    if (xa < 0 || xa > 1) continue;
+    const [yl, yu] = profile(af.kind, xa);
+    if (ya >= yl && ya <= yu) nm[y * NX + x] = 1;
+  }
+  if (!fresh) for (let idx = 0; idx < N; idx++) if (solid[idx] && !nm[idx]) {
+    for (let i = 0; i < 9; i++) f[i * N + idx] = W9[i];
+    ux[idx] = 0; uy[idx] = 0;
+  }
+  for (let idx = 0; idx < N; idx++) if (nm[idx]) { ux[idx] = 0; uy[idx] = 0; }
+  solid = nm;
+  af.since = 0; af.clHist.length = 0;
+  afShape = outline(af.kind);
+}
+let afShape = outline('平板');
+
+function lbStep() {
+  let fx = 0, fy = 0;
+  const s = solid;
+  for (let y = 1; y < NY - 1; y++) {
+    let idx = y * NX;
+    for (let x = 1; x < NX - 1; x++) {
+      idx++;
+      if (s[idx]) continue;
+      let rho = 0, mx = 0, my = 0;
+      for (let i = 0; i < 9; i++) {
+        const src = idx - OFF[i];
+        let v;
+        if (s[src]) { v = f[OPP[i] * N + idx]; fx -= 2 * v * CX[i]; fy -= 2 * v * CY[i]; }
+        else v = f[i * N + src];
+        g[i * N + idx] = v; rho += v; mx += v * CX[i]; my += v * CY[i];
+      }
+      const u = mx / rho, w = my / rho;
+      ux[idx] = u; uy[idx] = w;
+      const usq = 1.5 * (u * u + w * w);
+      for (let i = 0; i < 9; i++) {
+        const cu = 3 * (CX[i] * u + CY[i] * w);
+        const k = i * N + idx;
+        g[k] += OMEGA * (W9[i] * rho * (1 + cu + 0.5 * cu * cu - usq) - g[k]);
+      }
+    }
+  }
+  // 入口、上下邊界：固定成均勻來風；出口：照抄前一欄
+  for (let y = 0; y < NY; y++) { const idx = y * NX; for (let i = 0; i < 9; i++) g[i * N + idx] = FEQ_IN[i]; }
+  for (let x = 0; x < NX; x++) {
+    const b = x, t = (NY - 1) * NX + x;
+    for (let i = 0; i < 9; i++) { g[i * N + b] = FEQ_IN[i]; g[i * N + t] = FEQ_IN[i]; }
+  }
+  for (let y = 1; y < NY - 1; y++) { const idx = y * NX + NX - 1; for (let i = 0; i < 9; i++) g[i * N + idx] = g[i * N + idx - 1]; }
+  const tmp = f; f = g; g = tmp;
+  return [fx, fy];
+}
+
+/* 煙線粒子 */
+const PMAX = 9000;
+const ppx = new Float32Array(PMAX), ppy = new Float32Array(PMAX);
+let pn = 0;
+function pClear() { pn = 0; }
+function sample(arr, x, y) {
+  const x0 = x | 0, y0 = y | 0, tx = x - x0, ty = y - y0, i = y0 * NX + x0;
+  return (arr[i] * (1 - tx) + arr[i + 1] * tx) * (1 - ty) + (arr[i + NX] * (1 - tx) + arr[i + NX + 1] * tx) * ty;
+}
+function pStep(n) {
+  for (let y = 10; y < NY - 8; y += 6.5) if (pn < PMAX) { ppx[pn] = 1.5; ppy[pn] = y; pn++; }
+  let k = 0;
+  for (let j = 0; j < pn; j++) {
+    let x = ppx[j], y = ppy[j];
+    // 用兩小步走，轉彎處比較準
+    for (let h = 0; h < 2; h++) { x += sample(ux, x, y) * n / 2; y += sample(uy, x, y) * n / 2; }
+    if (x < 1 || x > NX - 2 || y < 1 || y > NY - 2 || solid[(y | 0) * NX + (x | 0)]) continue;
+    ppx[k] = x; ppy[k] = y; k++;
+  }
+  pn = k;
+}
+
+/* 顏色表 */
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function makeLut(stops) {
+  const lut = new Uint32Array(256), css = [];
+  const st = stops.map(([t, h]) => [t, hexRgb(h)]);
+  for (let i = 0; i < 256; i++) {
+    const t = i / 255;
+    let j = 0; while (j < st.length - 2 && t > st[j + 1][0]) j++;
+    const [t0, c0] = st[j], [t1, c1] = st[j + 1];
+    const u = clamp((t - t0) / (t1 - t0), 0, 1);
+    const r = c0[0] + (c1[0] - c0[0]) * u, gg = c0[1] + (c1[1] - c0[1]) * u, b = c0[2] + (c1[2] - c0[2]) * u;
+    lut[i] = (255 << 24) | (b << 16) | (gg << 8) | r;
+  }
+  return { lut, css: 'linear-gradient(90deg,' + stops.map(([t, h]) => h + ' ' + (t * 100) + '%').join(',') + ')' };
+}
+const LUT_V = makeLut([[0, '#5fd0ff'], [0.3, '#1f5f92'], [0.5, '#0a141c'], [0.7, '#8a4416'], [1, '#ffbe5c']]);
+const LUT_S = makeLut([[0, '#0a141c'], [0.3, '#1d3b6e'], [0.55, '#2b86ad'], [0.8, '#8fdcca'], [1, '#f6f0c2']]);
+const BG32 = (255 << 24) | (0x1c << 16) | (0x14 << 8) | 0x0a;
+
+const lbCanvas = document.getElementById('lbm'), lbCtx = lbCanvas.getContext('2d');
+const off = document.createElement('canvas'); off.width = NX; off.height = NY;
+const offCtx = off.getContext('2d'); const img = offCtx.createImageData(NX, NY);
+const pix = new Uint32Array(img.data.buffer);
+
+function lbRender() {
+  const mode = af.mode;
+  for (let y = 0; y < NY; y++) {
+    const row = (NY - 1 - y) * NX;
+    for (let x = 0; x < NX; x++) {
+      const idx = y * NX + x;
+      let c;
+      if (mode === 'smoke' || x === 0 || x === NX - 1 || y === 0 || y === NY - 1) c = BG32;
+      else if (mode === 'vort') {
+        const w = (uy[idx + 1] - uy[idx - 1]) - (ux[idx + NX] - ux[idx - NX]);
+        c = LUT_V.lut[clamp((w / 0.05 * 0.5 + 0.5) * 255, 0, 255) | 0];
+      } else {
+        const sp = Math.sqrt(ux[idx] * ux[idx] + uy[idx] * uy[idx]) / U0 / 1.6;
+        c = LUT_S.lut[clamp(sp * 255, 0, 255) | 0];
+      }
+      pix[row + x] = c;
+    }
+  }
+  offCtx.putImageData(img, 0, 0);
+  const W = lbCanvas.width, H = lbCanvas.height;
+  lbCtx.imageSmoothingEnabled = true;
+  lbCtx.drawImage(off, 0, 0, W, H);
+  const sx = W / NX, sy = H / NY;
+  if (af.smoke || mode === 'smoke') {
+    lbCtx.fillStyle = mode === 'smoke' ? 'rgba(232,244,250,0.9)' : 'rgba(238,246,250,0.62)';
+    const d = Math.max(1.2, sx * 0.5);
+    for (let j = 0; j < pn; j++) lbCtx.fillRect(ppx[j] * sx - d / 2, (NY - ppy[j]) * sy - d / 2, d, d);
+  }
+  // 葉片外形
+  const ca = Math.cos(af.alpha * DEG), sa = Math.sin(af.alpha * DEG);
+  lbCtx.beginPath();
+  afShape.forEach(([xa, ya], i) => {
+    const ax = xa - 0.25;
+    const wx = PX + (ca * ax + sa * ya) * CHORD, wy = PY + (-sa * ax + ca * ya) * CHORD;
+    const X = wx * sx, Y = (NY - wy) * sy;
+    i ? lbCtx.lineTo(X, Y) : lbCtx.moveTo(X, Y);
+  });
+  lbCtx.closePath();
+  lbCtx.fillStyle = '#d8e1e7'; lbCtx.fill();
+  lbCtx.strokeStyle = '#8fa2ae'; lbCtx.lineWidth = Math.max(1, sx * 0.4); lbCtx.stroke();
+  if (af.cmp) drawCmp(sx, sy);
+}
+
+/* 安裝角比較：在流場上畫旋轉面、安裝角 θ、攻角 α、風扇的風和葉片移動方向 */
+function drawCmp(sx, sy) {
+  const c = lbCtx, { th, phi, alpha } = af.cmp;
+  const X0 = PX * sx, Y0 = (NY - PY) * sy, s = CHORD * sx;
+  const fs = Math.round(clamp(s * 0.15, 11, 28));
+  c.save();
+  c.font = '500 ' + fs + 'px "Noto Sans TC","PingFang TC",sans-serif';
+  c.textBaseline = 'middle';
+  const P = phi * DEG, A = alpha * DEG;
+  // 旋轉面（虛線），世界方向 (-cosφ, sinφ)；畫面上 y 反向
+  const px = -Math.cos(P), py = -Math.sin(P), Lu = 0.72, Ld = 0.8;
+  c.setLineDash([fs * 0.5, fs * 0.4]); c.strokeStyle = '#ffd166'; c.lineWidth = Math.max(1.5, fs / 7);
+  c.beginPath(); c.moveTo(X0 - px * s * Ld, Y0 - py * s * Ld); c.lineTo(X0 + px * s * Lu, Y0 + py * s * Lu); c.stroke();
+  c.setLineDash([]);
+  c.fillStyle = '#ffd166'; c.textAlign = 'left';
+  c.fillText('旋轉面', X0 - px * s * Ld + fs * 0.4, Y0 - py * s * Ld);
+  // 葉片移動方向（沿旋轉面往左上）
+  arrowC(X0 + px * s * 0.35, Y0 + py * s * 0.35, X0 + px * s * Lu, Y0 + py * s * Lu, '#ffd166', fs);
+  c.textAlign = 'left';
+  c.fillText('葉片往這邊轉', X0 + px * s * Lu + fs * 0.6, Y0 + py * s * Lu + fs * 0.3);
+  // 風扇吹來的風：垂直旋轉面，世界方向 (sinφ, cosφ)
+  const nx = Math.sin(P), ny = -Math.cos(P);
+  const bx = X0 - s * 1.05, by = Y0 + s * 0.45;
+  arrowC(bx, by, bx + nx * s * 0.45, by + ny * s * 0.45, '#9ad0ff', fs);
+  c.fillStyle = '#9ad0ff'; c.textAlign = 'center';
+  c.fillText('風扇的風', bx, by + fs * 0.9);
+  // 角度弧（在後緣那一側）
+  const arc = (r, a0, a1, col, txt) => {
+    c.strokeStyle = col; c.lineWidth = Math.max(1.5, fs / 7);
+    c.beginPath(); c.arc(X0, Y0, r, Math.min(a0, a1), Math.max(a0, a1)); c.stroke();
+    const m = (a0 + a1) / 2;
+    c.fillStyle = col; c.textAlign = 'left';
+    c.fillText(txt, X0 + Math.cos(m) * (r + fs * 0.4), Y0 + Math.sin(m) * (r + fs * 0.4));
+  };
+  // 畫面角度：世界角度取負號。氣流方向 0、弦線後緣 +α、旋轉面後緣 +φ
+  c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 1;
+  c.beginPath(); c.moveTo(X0, Y0); c.lineTo(X0 + s * 1.05, Y0); c.stroke();
+  arc(s * 0.95, 0, A, '#7ee0a0', '攻角 α ' + (Math.round(alpha) || 0) + '°');
+  arc(s * 0.62, A, P, '#ff9e7a', '安裝角 θ ' + th.toFixed(0) + '°');
+  c.restore();
+}
+function arrowC(x0, y0, x1, y1, col, fs) {
+  const c = lbCtx, a = Math.atan2(y1 - y0, x1 - x0), h = fs * 0.55;
+  c.strokeStyle = col; c.fillStyle = col; c.lineWidth = Math.max(2, fs / 6);
+  c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+  c.beginPath(); c.moveTo(x1, y1);
+  c.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45));
+  c.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); c.closePath(); c.fill();
+}
+
+function legend() {
+  const el = document.getElementById('legend');
+  if (af.mode === 'vort') el.innerHTML = '<span>順時針轉</span><span class="ramp" style="background:' + LUT_V.css + '"></span><span>逆時針轉</span><span>· 暗色＝空氣沒有在旋轉</span>';
+  else if (af.mode === 'speed') el.innerHTML = '<span>慢</span><span class="ramp" style="background:' + LUT_S.css + '"></span><span>快（來風的 1.6 倍）</span>';
+  else el.innerHTML = '<span>白點是從左邊放出來的「煙」，跟著風一起走，像風洞裡的煙線。</span>';
+}
+
+const POLARS = {
+  '平板': [0.00, 0.085, 8.0, 0.025, 0.00055],
+  '彎板': [0.45, 0.085, 9.0, 0.030, 0.00045],
+  'ClarkY': [0.35, 0.070, 10.0, 0.045, 0.00045],
+};
+function stateOf(ad, kind) {
+  const ast = POLARS[kind][2];
+  if (ad < 0) return ['muted', '負攻角（無升力）'];
+  if (ad < 4) return ['warn', '攻角偏小'];
+  if (ad <= ast - 1) return ['good', '最佳範圍'];
+  if (ad <= ast + 1) return ['warn', '接近失速'];
+  return ['bad', '失速'];
+}
+function afUI() {
+  document.getElementById('af-alpha-out').textContent = af.alpha + '°';
+  document.getElementById('hud-right').textContent = af.cmp
+    ? '葉片根部量 ' + af.cmp.root + '° · 這一段 θ ' + af.cmp.th.toFixed(0) + '° · α ' + af.alpha + '°'
+    : 'α ' + af.alpha + '° · 模擬雷諾數約 ' + Math.round(U0 * CHORD / NU_LB);
+  document.querySelector('.hud span').textContent = af.cmp ? '相對風（葉片感覺到的風）→' : '風 → ';
+  document.querySelectorAll('#af-cmp button').forEach(b => b.setAttribute('aria-pressed', af.cmp && +b.dataset.cmp === af.cmp.root ? 'true' : 'false'));
+  const [cls, txt] = stateOf(af.cmp ? af.cmp.alpha : af.alpha, af.kind);
+  const p = document.getElementById('af-bem'); p.className = 'pill ' + cls; p.textContent = txt;
+  const ast = POLARS[af.kind][2];
+  document.getElementById('af-bem-note').textContent = '三頁統一門檻：此切面最佳約 4～' + (ast - 1) + '°、' + (ast - 1) + '～' + (ast + 1) + '° 接近失速、> ' + (ast + 1) + '° 失速（真實雷諾數下）。';
+  document.querySelectorAll('#af-shape button').forEach(b => b.setAttribute('aria-pressed', b.dataset.kind === af.kind ? 'true' : 'false'));
+  document.getElementById('af-alpha').value = af.alpha;
+  legend();
+}
+function setAirfoil(kind, alpha) {
+  if (kind) af.kind = kind;
+  if (alpha !== undefined) af.alpha = alpha;
+  buildMask(false); afUI();
+}
+document.querySelectorAll('#af-shape button').forEach(b => b.addEventListener('click', () => { af.cmp = null; cmpNote(); setAirfoil(b.dataset.kind); }));
+document.getElementById('af-alpha').addEventListener('input', e => { af.cmp = null; cmpNote(); setAirfoil(null, +e.target.value); });
+function cmpVerdict(al) {
+  if (al > 11) return '失速（> 11°）：上表面的氣流離開葉片變成亂流，升力掉、阻力變大。安裝角要再調陡一點。';
+  if (al > 9) return '接近失速（9～11°）：升力接近峰值，再大一點上表面氣流就會開始分離。';
+  if (al >= 4) return '最佳範圍（4～9°）：氣流貼著葉片走，升力大、阻力小，這就是好角度。';
+  if (al >= 0) return '攻角偏小（0～4°）：氣流雖順，但升力偏小、扭力不足；固定此轉速下安裝角可再調平一點。';
+  return '負攻角（< 0°，固定此 λ 下無正向升力）：實際裝這麼陡時風機會自動轉慢、入流角 φ 變大，攻角會回到正值，不會停在煞車狀態。';
+}
+function cmpNote() {
+  const el = document.getElementById('af-cmp-note');
+  if (!af.cmp) { el.textContent = '按一個角度：在「固定同一轉速 λ」下看葉片中段感受到的相對風、安裝角 θ 和攻角 α（λ 1.5 時 64° 太陡無升力；若轉速降到 λ 1.0 則為最佳，尚未實測，測試單下一組為 60°）。'; return; }
+  const m = af.cmp;
+  const unmeasured = m.root === 64 ? ' <b>（64° 在 λ 1.5 下作為太陡對照；若轉速降到 λ 1.0 則 α = 8.1° 進入最佳範圍，尚未實測，測試單下一組為 60°）</b>' : '';
+  el.innerHTML = '這一段（離軸心 ' + m.r + ' mm）：安裝角 θ ' + m.th.toFixed(1) + '°、BEM 入流角 φ ' + m.phi.toFixed(1)
+    + '°，所以攻角 α = φ − θ = <b>' + m.alpha.toFixed(1) + '°</b>。固定 λ ' + m.lam.toFixed(1) + ' 下氣動 Cp ' + m.cp.toFixed(3) + '。' + unmeasured + '<br>' + cmpVerdict(m.alpha);
+}
+let cmpLam = 1.5;
+function applyCmp(root, fresh) {
+  const j = 20;
+  const bl = makeBlade({ B: 7, pitch: root, twist: 'v2', kind: 'ClarkY' });
+  const d = bem(bl, cmpLam, 3.5, true);
+  af.cmp = { root, lam: cmpLam, th: bl.th[j] / DEG, phi: d.phi[j] / DEG, alpha: d.alpha[j], cp: d.Cp, r: Math.round(bl.r[j] * 1000) };
+  document.getElementById('af-root').value = root;
+  document.getElementById('af-root-out').textContent = '根 ' + root + '°／中段 ' + Math.round(af.cmp.th) + '°';
+  document.getElementById('af-lam-out').textContent = cmpLam.toFixed(1);
+  cmpNote();
+  setAirfoil('ClarkY', Math.round(clamp(d.alpha[j], -5, 30)));
+  if (fresh) lbInit();
+}
+document.querySelectorAll('#af-cmp button').forEach(b => b.addEventListener('click', () => applyCmp(+b.dataset.cmp, true)));
+document.getElementById('af-root').addEventListener('input', e => applyCmp(+e.target.value, false));
+document.getElementById('af-lam').addEventListener('input', e => {
+  cmpLam = +e.target.value;
+  applyCmp(af.cmp ? af.cmp.root : +document.getElementById('af-root').value, false);
+});
+
+document.getElementById('af-mode').addEventListener('change', e => { af.mode = e.target.value; legend(); });
+document.getElementById('af-smoke').addEventListener('change', e => { af.smoke = e.target.checked; });
+const pauseBtn = document.getElementById('af-pause');
+pauseBtn.addEventListener('click', () => { af.running = !af.running; pauseBtn.textContent = af.running ? '暫停' : '繼續'; });
+document.getElementById('af-reset').addEventListener('click', lbInit);
+
+const spark = document.getElementById('af-spark'), sparkCtx = spark.getContext('2d');
+function drawSpark() {
+  const W = spark.width, H = spark.height, h = af.clHist;
+  sparkCtx.clearRect(0, 0, W, H);
+  if (h.length < 2) return;
+  let lo = Infinity, hi = -Infinity; for (const v of h) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  const mid = (lo + hi) / 2, span = Math.max(hi - lo, 0.2);
+  lo = mid - span / 2 * 1.15; hi = mid + span / 2 * 1.15;
+  sparkCtx.strokeStyle = T.faint; sparkCtx.lineWidth = 1;
+  sparkCtx.beginPath(); sparkCtx.moveTo(0, H / 2); sparkCtx.lineTo(W, H / 2); sparkCtx.stroke();
+  sparkCtx.beginPath();
+  h.forEach((v, i) => { const X = i / 239 * W, Y = H - (v - lo) / (hi - lo) * H; i ? sparkCtx.lineTo(X, Y) : sparkCtx.moveTo(X, Y); });
+  sparkCtx.strokeStyle = T.accent; sparkCtx.lineWidth = 1.5 * (devicePixelRatio || 1); sparkCtx.stroke();
+}
+const fmt = (v, d = 2) => (isFinite(v) ? v.toFixed(d) : '—');
+function afReadouts() {
+  const st = document.getElementById('af-state');
+  if (af.since < 3000) { st.className = 'pill muted'; st.textContent = '穩定中'; }
+  else { st.className = 'pill good'; st.textContent = '已穩定'; }
+  document.getElementById('af-cl').textContent = fmt(af.cl);
+  document.getElementById('af-cd').textContent = fmt(af.cd);
+  document.getElementById('af-ld').textContent = af.cd > 0.005 ? fmt(af.cl / af.cd, 1) : '—';
+  const h = af.clHist.slice(-160);
+  if (h.length > 40 && af.since > 3000) {
+    const amp = (Math.max(...h) - Math.min(...h)) / 2;
+    document.getElementById('af-osc').textContent = '擺動 ±' + amp.toFixed(2);
+  } else document.getElementById('af-osc').textContent = '—';
+}
+
+function afFrame() {
+  if (af.running) {
+    const t0 = performance.now();
+    const q = 0.5 * U0 * U0 * CHORD;
+    for (let n = 0; n < af.spf; n++) {
+      const [fx, fy] = lbStep();
+      af.since++;
+      const cl = fy / q, cd = fx / q;
+      const k = af.since < 600 ? 1 : 1 / 1500;
+      af.cl += (cl - af.cl) * k; af.cd += (cd - af.cd) * k;
+      if (n === 0) { af.clHist.push(cl); if (af.clHist.length > 240) af.clHist.shift(); }
+    }
+    if (!isFinite(ux[PY * NX + 20])) { lbInit(); return; }
+    pStep(af.spf);
+    const dt = performance.now() - t0;
+    if (dt > 15 && af.spf > 2) af.spf--; else if (dt < 9 && af.spf < 24) af.spf++;
+  }
+  lbRender();
+  drawSpark();
+  afReadouts();
+}
+
+/* =====================================================================
+   二、BEM（和 bem_sim.py 相同的算法）
+   ===================================================================== */
+const RHO = 1.2, NU_AIR = 1.5e-5, R_TIP = 0.466, R_ROOT = 0.066, LB = R_TIP - R_ROOT, N_EL = 40;
+const PHI_GRID = Array.from({ length: 300 }, (_, i) => 1e-3 + (Math.PI / 2 - 1e-3) * i / 299);
+const LAMS = Array.from({ length: 45 }, (_, i) => 0.5 + 5.5 * i / 44);
+
+function polar(alpha, kind, Re) {
+  const [cl0, k, ast, cd0b, kd] = POLARS[kind];
+  const ad = alpha / DEG;
+  const cd0 = cd0b * clamp(Math.pow(Re / 5e4, -0.5), 0.6, 2.0);
+  const clLin = cl0 + k * ad, cdLin = cd0 + kd * ad * ad;
+  const clPs = 1.05 * Math.sin(2 * alpha), cdPs = 1.9 * Math.sin(alpha) ** 2 + 0.02;
+  const w = 1 / (1 + Math.exp((Math.abs(ad) - ast) / 1.5));
+  return [w * clLin + (1 - w) * clPs, w * cdLin + (1 - w) * cdPs];
+}
+function makeBlade({ B = 7, scale = 1, pitch = 10, twist = null, kind = '平板' }) {
+  const r = [], c = [], th = [];
+  for (let j = 0; j < N_EL; j++) {
+    const rr = R_ROOT + (j + 0.5) / N_EL * LB;
+    r.push(rr); c.push(scale * (0.100 + (0.070 - 0.100) * (rr - R_ROOT) / LB));
+  }
+  if (twist === null) for (let j = 0; j < N_EL; j++) th.push(pitch * DEG);
+  else if (twist === 'v2') {
+    // 和 gen_blade.py／v2 STL 相同：葉根 40 mm 平台不扭轉、弦長 100 mm，之後依 λ=3 公式扭轉、弦長線性變到 70 mm
+    // pitch＝平台（葉根）安裝角，就是用量角器量到的那個角度
+    const bd = rr => 2 / 3 * Math.atan(R_TIP / (3 * rr)) / DEG, RP = R_ROOT + 0.040;
+    for (let j = 0; j < N_EL; j++) {
+      const rr = r[j];
+      th.push((pitch - (bd(RP) - bd(Math.max(rr, RP)))) * DEG);
+      c[j] = scale * (rr <= RP ? 0.100 : 0.100 + (0.070 - 0.100) * (rr - RP) / (R_TIP - RP));
+    }
+  } else {
+    const beta = r.map(rr => 2 / 3 * Math.atan(R_TIP / (twist * rr)) / DEG);
+    const bt = beta[N_EL - 1];
+    beta.forEach(b => th.push((b - bt + pitch) * DEG));
+  }
+  return { B, r, c, th, kind };
+}
+function elem(phi, j, bl, lam, V) {
+  const { B, r, c, th, kind } = bl;
+  const rr = r[j], cc = c[j];
+  const lr = lam * rr / R_TIP, sig = B * cc / (2 * Math.PI * rr), Om = lam * V / R_TIP;
+  const Wap = Math.sqrt(V * V + (Om * rr) ** 2);
+  const [cl, cd] = polar(phi - th[j], kind, Wap * cc / NU_AIR);
+  const cn = cl * Math.cos(phi) + cd * Math.sin(phi), ct = cl * Math.sin(phi) - cd * Math.cos(phi);
+  const sp = Math.max(Math.sin(phi), 1e-6);
+  const Ft = 2 / Math.PI * Math.acos(clamp(Math.exp(-B / 2 * (R_TIP - rr) / (rr * sp)), 0, 1));
+  const Fh = 2 / Math.PI * Math.acos(clamp(Math.exp(-B / 2 * (rr - R_ROOT * 0.9) / (R_ROOT * 0.9 * sp)), 0, 1));
+  const F = Math.max(Ft * Fh, 1e-4);
+  const k = sig * cn / (4 * F * sp * sp);
+  const g1 = 2 * F * k - (10 / 9 - F), g2 = Math.max(2 * F * k - F * (4 / 3 - F), 0), g3 = 2 * F * k - (25 / 9 - 2 * F);
+  const aHi = Math.abs(g3) > 1e-6 ? (g1 - Math.sqrt(g2)) / g3 : 1 - 1 / (2 * Math.sqrt(Math.max(g2, 1e-9)));
+  const a = k <= 2 / 3 ? k / (1 + k) : aHi;
+  const kp = sig * ct / (4 * F * sp * Math.cos(phi));
+  const res = sp / (1 - a) - Math.cos(phi) / lr * (1 - kp);
+  return { res, a, ap: kp / (1 - kp), cl, cd, ct };
+}
+function bem(bl, lam, V, detail) {
+  const Om = lam * V / R_TIP;
+  let Q = 0;
+  const out = detail ? { phi: [], a: [], ap: [], alpha: [], cl: [], cd: [], dQ: [], W: [] } : null;
+  for (let j = 0; j < N_EL; j++) {
+    let prev = elem(PHI_GRID[0], j, bl, lam, V).res, idx = PHI_GRID.length - 2;
+    for (let i = 1; i < PHI_GRID.length; i++) {
+      const cur = elem(PHI_GRID[i], j, bl, lam, V).res;
+      if (Math.sign(prev) * Math.sign(cur) <= 0) { idx = i - 1; break; }
+      prev = cur;
+    }
+    let lo = PHI_GRID[idx], hi = PHI_GRID[idx + 1], flo = elem(lo, j, bl, lam, V).res;
+    for (let it = 0; it < 40; it++) {
+      const mid = (lo + hi) / 2, fm = elem(mid, j, bl, lam, V).res;
+      if (Math.sign(fm) === Math.sign(flo)) { lo = mid; flo = fm; } else hi = mid;
+    }
+    const phi = (lo + hi) / 2, e = elem(phi, j, bl, lam, V);
+    const W = V * (1 - e.a) / Math.sin(phi);
+    const dQ = 0.5 * RHO * W * W * bl.c[j] * e.ct * bl.r[j] * bl.B;
+    Q += dQ;
+    if (detail) {
+      out.phi.push(phi); out.a.push(e.a); out.ap.push(e.ap); out.alpha.push((phi - bl.th[j]) / DEG);
+      out.cl.push(e.cl); out.cd.push(e.cd); out.dQ.push(dQ); out.W.push(W);
+    }
+  }
+  Q *= LB / N_EL;
+  const Cp = Q * Om / (0.5 * RHO * Math.PI * R_TIP * R_TIP * V ** 3);
+  if (detail) { out.Cp = Cp; out.Q = Q; out.Om = Om; return out; }
+  return Cp;
+}
+
+/* ---------- 轉動葉片：狀態 ---------- */
+const PRESETS = {
+  flat: { kind: '平板', twist: null, pitch: 10, label: '安裝角', min: 2, max: 60 },
+  v2: { kind: 'ClarkY', twist: 'v2', pitch: 52, label: '葉根安裝角（量平台）', min: 20, max: 70 },
+  b: { kind: '彎板', twist: 'v2', pitch: 52, label: '葉根安裝角（量平台）', min: 20, max: 70 },
+};
+const rs = { preset: 'v2', B: 7, scale: 1, pitch: 52, lam: 1.5, V: 3.5, sel: 20, color: 'alpha', spin: !reduceMotion, angle: 0 };
+let blade, det, curveCp = [], curveKey = '', rtDirty = true;
+
+function rtCompute() {
+  const p = PRESETS[rs.preset];
+  blade = makeBlade({ B: rs.B, scale: rs.scale, pitch: rs.pitch, twist: p.twist, kind: p.kind });
+  const key = [rs.preset, rs.B, rs.scale, rs.pitch, rs.V].join('|');
+  if (key !== curveKey) { curveCp = LAMS.map(l => bem(blade, l, rs.V)); curveKey = key; }
+  det = bem(blade, rs.lam, rs.V, true);
+  rtReadouts();
+  rtDirty = true;
+}
+function rtReadouts() {
+  const A = Math.PI * R_TIP * R_TIP, Pw = det.Cp * 0.5 * RHO * A * rs.V ** 3;
+  document.getElementById('rt-cpv').textContent = det.Cp.toFixed(3);
+  document.getElementById('rt-P').textContent = Pw.toFixed(1);
+  document.getElementById('rt-rpm').textContent = Math.round(det.Om * 60 / (2 * Math.PI));
+  document.getElementById('rt-Q').textContent = det.Q.toFixed(3);
+  document.getElementById('rt-E').textContent = Math.round(Pw * 30);
+  const mi = curveCp.indexOf(Math.max(...curveCp));
+  document.getElementById('rt-cpmax').textContent = curveCp[mi].toFixed(3);
+  document.getElementById('rt-cpmax').title = '在 λ = ' + LAMS[mi].toFixed(2);
+  const p = PRESETS[rs.preset];
+  document.getElementById('rt-pitch-label').textContent = p.label;
+  document.getElementById('rt-pitch-out').textContent = p.twist
+    ? '根 ' + rs.pitch + '°／尖 ' + Math.round(rs.pitch - 24.3) + '°' : rs.pitch + '°';
+  const ps = document.getElementById('rt-pitch'); ps.min = p.min; ps.max = p.max; ps.value = rs.pitch;
+  document.getElementById('rt-lam').value = rs.lam;
+  document.getElementById('rt-lam-out').textContent = rs.lam.toFixed(2);
+  document.getElementById('rt-B-out').textContent = rs.B + ' 片';
+  document.getElementById('rt-scale-out').textContent = '根 ' + Math.round(100 * rs.scale) + '／尖 ' + Math.round(70 * rs.scale) + ' mm';
+  document.getElementById('rt-V-out').textContent = rs.V.toFixed(1) + ' m/s';
+  document.getElementById('rt-sel-out').textContent = 'r = ' + Math.round(blade.r[rs.sel] * 1000) + ' mm';
+  document.querySelectorAll('#rt-preset button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === rs.preset ? 'true' : 'false'));
+  // 選取段
+  const j = rs.sel, ad = det.alpha[j];
+  const [cls, txt] = stateOf(ad, p.kind);
+  const pill = document.getElementById('rt-sel-pill'); pill.className = 'pill ' + cls; pill.textContent = txt;
+  const kv = [
+    ['位置', Math.round(blade.r[j] * 1000) + ' mm（離軸心）'],
+    ['弦長', Math.round(blade.c[j] * 1000) + ' mm'],
+    ['安裝角 θ', (blade.th[j] / DEG).toFixed(1) + '°'],
+    ['入流角 φ', (det.phi[j] / DEG).toFixed(1) + '°'],
+    ['攻角 α = φ − θ', ad.toFixed(1) + '°'],
+    ['相對風速 W', det.W[j].toFixed(1) + ' m/s'],
+    ['升力／阻力係數', det.cl[j].toFixed(2) + '／' + det.cd[j].toFixed(3)],
+  ];
+  document.getElementById('rt-sel-kv').innerHTML = kv.map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join('');
+  const am = meanA();
+  document.getElementById('rt-side-note').textContent = '平均減速 a = ' + am.toFixed(2);
+}
+function meanA() { let s = 0, w = 0; for (let j = 0; j < N_EL; j++) { s += det.a[j] * blade.r[j]; w += blade.r[j]; } return s / w; }
+
+function bindRange(id, key, num = true) {
+  document.getElementById(id).addEventListener('input', e => { rs[key] = num ? +e.target.value : e.target.value; rtCompute(); });
+}
+bindRange('rt-pitch', 'pitch'); bindRange('rt-lam', 'lam'); bindRange('rt-B', 'B'); bindRange('rt-scale', 'scale'); bindRange('rt-V', 'V'); bindRange('rt-sel', 'sel');
+document.getElementById('rt-color').addEventListener('change', e => { rs.color = e.target.value; chips(); rtDirty = true; });
+const spinBox = document.getElementById('rt-spin');
+spinBox.checked = rs.spin;
+spinBox.addEventListener('change', e => { rs.spin = e.target.checked; });
+document.querySelectorAll('#rt-preset button').forEach(b => b.addEventListener('click', () => {
+  rs.preset = b.dataset.p; rs.pitch = PRESETS[rs.preset].pitch;
+  document.getElementById('rt-pitch').value = rs.pitch; rtCompute();
+}));
+const bestBtn = document.getElementById('rt-best');
+bestBtn.addEventListener('click', () => {
+  bestBtn.disabled = true; bestBtn.textContent = '計算中…';
+  // 固定目前的 λ（轉速），找在這個轉速下效率最高的安裝角
+  const p = PRESETS[rs.preset]; let best = null, pitch = p.min;
+  (function next() {
+    const bl = makeBlade({ B: rs.B, scale: rs.scale, pitch, twist: p.twist, kind: p.kind });
+    const cp = bem(bl, rs.lam, rs.V);
+    if (!best || cp > best.cp) best = { pitch, cp };
+    pitch += 1;
+    if (pitch <= p.max) { setTimeout(next, 0); return; }
+    rs.pitch = best.pitch;
+    bestBtn.disabled = false; bestBtn.textContent = '找這個轉速的最佳角度';
+    rtCompute();
+  })();
+});
+document.querySelectorAll('[data-quick]').forEach(b => b.addEventListener('click', () => {
+  rs.preset = 'v2'; rs.pitch = +b.dataset.quick; rs.lam = 1.5; rtCompute();
+}));
+document.getElementById('rt-send').addEventListener('click', () => {
+  const a = Math.round(clamp(det.alpha[rs.sel], -5, 30));
+  setAirfoil(PRESETS[rs.preset].kind, a);
+  location.hash = 'airfoil';
+});
+
+function chips() {
+  const el = document.getElementById('rt-chips');
+  if (rs.color === 'alpha') el.innerHTML = [['muted', '負攻角（α<0）'], ['good', '最佳範圍（4～9°）'], ['warn', '偏小或接近失速'], ['bad', '失速（>11°）']]
+    .map(([c, t]) => '<span><i style="background:var(--' + c + ')"></i>' + t + '</span>').join('');
+  else el.innerHTML = '<span><i style="background:var(--accent-soft)"></i>出力少</span><span><i style="background:var(--accent)"></i>出力多</span><span><i style="background:var(--bad)"></i>反而拖慢</span>';
+}
+
+/* ---------- canvas 尺寸 ---------- */
+const cvs = {
+  front: { el: document.getElementById('rt-front'), ar: 1 },
+  tri: { el: document.getElementById('rt-tri'), ar: 1.1 },
+  side: { el: document.getElementById('rt-side'), ar: 0.36 },
+  cp: { el: document.getElementById('rt-cp'), ar: 0.42 },
+};
+function fit(el, ar) {
+  const dpr = devicePixelRatio || 1, w = el.clientWidth;
+  if (!w) return;
+  const h = Math.round(w * ar);
+  el.style.height = h + 'px';
+  if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) { el.width = Math.round(w * dpr); el.height = Math.round(h * dpr); }
+}
+function sizeAll() {
+  const dpr = devicePixelRatio || 1;
+  const t = lbCanvas.getBoundingClientRect();
+  if (t.width) { lbCanvas.width = Math.round(t.width * dpr); lbCanvas.height = Math.round(t.height * dpr); }
+  const sr = spark.getBoundingClientRect();
+  if (sr.width) { spark.width = Math.round(sr.width * dpr); spark.height = Math.round(sr.height * dpr); }
+  Object.values(cvs).forEach(c => fit(c.el, c.ar));
+  rtDirty = true;
+}
+new ResizeObserver(sizeAll).observe(document.querySelector('.wrap'));
+
+/* ---------- 正面圖 ---------- */
+function mix(h1, h2, t) {
+  const a = hexRgb(h1), b = hexRgb(h2);
+  return 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',') + ')';
+}
+function segColor(j) {
+  if (rs.color === 'alpha') return T[stateOf(det.alpha[j], PRESETS[rs.preset].kind)[0]];
+  const mx = Math.max(...det.dQ);
+  if (det.dQ[j] < 0) return T.bad;
+  return mix(T['accent-soft'], T.accent, clamp(det.dQ[j] / mx, 0, 1));
+}
+function frontFromEvent(e) {
+  const el = cvs.front.el, rect = el.getBoundingClientRect();
+  const x = e.clientX - rect.left - rect.width / 2, y = e.clientY - rect.top - rect.height / 2;
+  const sc = (rect.width / 2 - 10) / R_TIP, r = Math.hypot(x, y) / sc;
+  if (r < R_ROOT * 0.8 || r > R_TIP * 1.08) return;
+  rs.sel = clamp(Math.floor((r - R_ROOT) / LB * N_EL), 0, N_EL - 1);
+  document.getElementById('rt-sel').value = rs.sel; rtCompute();
+}
+cvs.front.el.addEventListener('pointerdown', frontFromEvent);
+function drawFront() {
+  const el = cvs.front.el, ctx = el.getContext('2d'), W = el.width, H = el.height, dpr = devicePixelRatio || 1;
+  ctx.clearRect(0, 0, W, H);
+  const cx = W / 2, cy = H / 2, sc = (W / 2 - 10 * dpr) / R_TIP;
+  // 掃掠面積
+  ctx.beginPath(); ctx.arc(cx, cy, R_TIP * sc, 0, 2 * Math.PI);
+  ctx.fillStyle = T.faint; ctx.fill();
+  // 選取半徑
+  const rsel = blade.r[rs.sel] * sc;
+  ctx.setLineDash([4 * dpr, 4 * dpr]); ctx.strokeStyle = T.muted; ctx.lineWidth = dpr;
+  ctx.beginPath(); ctx.arc(cx, cy, rsel, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+  const dr = LB / N_EL;
+  for (let b = 0; b < rs.B; b++) {
+    const ang = rs.angle + b * 2 * Math.PI / rs.B;
+    const ux_ = Math.cos(ang), uy_ = Math.sin(ang), nx_ = -uy_, ny_ = ux_;
+    for (let j = 0; j < N_EL; j++) {
+      const r0 = (blade.r[j] - dr / 2) * sc, r1 = (blade.r[j] + dr / 2) * sc + 0.6;
+      const hw = blade.c[j] * Math.cos(blade.th[j]) / 2 * sc; // 正面看到的寬度＝弦長 × cos(安裝角)
+      ctx.beginPath();
+      ctx.moveTo(cx + ux_ * r0 + nx_ * hw, cy + uy_ * r0 + ny_ * hw);
+      ctx.lineTo(cx + ux_ * r1 + nx_ * hw, cy + uy_ * r1 + ny_ * hw);
+      ctx.lineTo(cx + ux_ * r1 - nx_ * hw, cy + uy_ * r1 - ny_ * hw);
+      ctx.lineTo(cx + ux_ * r0 - nx_ * hw, cy + uy_ * r0 - ny_ * hw);
+      ctx.closePath(); ctx.fillStyle = segColor(j); ctx.fill();
+    }
+    // 外框
+    const rA = R_ROOT * sc, rB = R_TIP * sc;
+    const hA = blade.c[0] * Math.cos(blade.th[0]) / 2 * sc, hB = blade.c[N_EL - 1] * Math.cos(blade.th[N_EL - 1]) / 2 * sc;
+    ctx.beginPath();
+    ctx.moveTo(cx + ux_ * rA + nx_ * hA, cy + uy_ * rA + ny_ * hA);
+    ctx.lineTo(cx + ux_ * rB + nx_ * hB, cy + uy_ * rB + ny_ * hB);
+    ctx.lineTo(cx + ux_ * rB - nx_ * hB, cy + uy_ * rB - ny_ * hB);
+    ctx.lineTo(cx + ux_ * rA - nx_ * hA, cy + uy_ * rA - ny_ * hA);
+    ctx.closePath(); ctx.strokeStyle = T.ink; ctx.globalAlpha = 0.35; ctx.lineWidth = dpr; ctx.stroke(); ctx.globalAlpha = 1;
+    if (b === 0) { // 第一片標出選取段
+      const r0 = (blade.r[rs.sel] - dr / 2) * sc, r1 = (blade.r[rs.sel] + dr / 2) * sc, hw = blade.c[rs.sel] * Math.cos(blade.th[rs.sel]) / 2 * sc + 2 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(cx + ux_ * r0 + nx_ * hw, cy + uy_ * r0 + ny_ * hw); ctx.lineTo(cx + ux_ * r1 + nx_ * hw, cy + uy_ * r1 + ny_ * hw);
+      ctx.lineTo(cx + ux_ * r1 - nx_ * hw, cy + uy_ * r1 - ny_ * hw); ctx.lineTo(cx + ux_ * r0 - nx_ * hw, cy + uy_ * r0 - ny_ * hw);
+      ctx.closePath(); ctx.strokeStyle = T.ink; ctx.lineWidth = 2 * dpr; ctx.stroke();
+    }
+  }
+  ctx.beginPath(); ctx.arc(cx, cy, R_ROOT * sc * 0.95, 0, 2 * Math.PI);
+  ctx.fillStyle = T.surface; ctx.fill(); ctx.strokeStyle = T.line; ctx.lineWidth = dpr; ctx.stroke();
+  ctx.fillStyle = T.muted; ctx.font = (11 * dpr) + 'px "JetBrains Mono", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(rs.B + ' 片', cx, cy);
+  // 順時針方向箭頭（右上角外圈）
+  const ra = R_TIP * sc + 4 * dpr, a0 = -Math.PI / 2 + 0.25, a1 = -0.25;
+  ctx.strokeStyle = T.ink; ctx.lineWidth = 2 * dpr; ctx.globalAlpha = 0.7;
+  ctx.beginPath(); ctx.arc(cx, cy, ra, a0, a1); ctx.stroke();
+  const hx = cx + ra * Math.cos(a1), hy = cy + ra * Math.sin(a1), td = a1 + Math.PI / 2, hl = 9 * dpr;
+  ctx.fillStyle = T.ink; ctx.beginPath(); ctx.moveTo(hx + Math.cos(td) * hl * 0.6, hy + Math.sin(td) * hl * 0.6);
+  ctx.lineTo(hx - Math.cos(td) * hl * 0.5 + Math.cos(a1) * hl * 0.5, hy - Math.sin(td) * hl * 0.5 + Math.sin(a1) * hl * 0.5);
+  ctx.lineTo(hx - Math.cos(td) * hl * 0.5 - Math.cos(a1) * hl * 0.5, hy - Math.sin(td) * hl * 0.5 - Math.sin(a1) * hl * 0.5);
+  ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+}
+
+/* ---------- 速度三角形 ---------- */
+function arrow(ctx, x0, y0, x1, y1, color, w, dpr) {
+  const ang = Math.atan2(y1 - y0, x1 - x0), hl = 8 * dpr;
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = w;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(ang) * hl * 0.6, y1 - Math.sin(ang) * hl * 0.6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - hl * Math.cos(ang - 0.4), y1 - hl * Math.sin(ang - 0.4));
+  ctx.lineTo(x1 - hl * Math.cos(ang + 0.4), y1 - hl * Math.sin(ang + 0.4)); ctx.closePath(); ctx.fill();
+}
+function label(ctx, t, x, y, color, dpr, align = 'left') {
+  ctx.font = (12 * dpr) + 'px "Noto Sans TC", "PingFang TC", sans-serif';
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y);
+}
+function drawTri() {
+  const el = cvs.tri.el, ctx = el.getContext('2d'), Wc = el.width, Hc = el.height, dpr = devicePixelRatio || 1;
+  ctx.clearRect(0, 0, Wc, Hc);
+  const j = rs.sel, kind = PRESETS[rs.preset].kind;
+  const Va = rs.V * (1 - det.a[j]), Vt = det.Om * blade.r[j] * (1 + det.ap[j]);
+  const Wm = Math.hypot(Va, Vt);
+  const th = blade.th[j], phi = det.phi[j];
+  // 座標：x 往右（下風），y 往上（葉片移動方向）。畫面 y 要反過來
+  const Ox = Wc * 0.6, Oy = Hc * 0.6;
+  const s = Math.min(Wc * 0.45 / Va, Hc * 0.48 / Vt);
+  const P = (x, y) => [Ox + x, Oy - y];
+  // 旋轉面
+  ctx.setLineDash([4 * dpr, 4 * dpr]); ctx.strokeStyle = T.line; ctx.lineWidth = dpr;
+  ctx.beginPath(); ctx.moveTo(Ox, 8 * dpr); ctx.lineTo(Ox, Hc - 8 * dpr); ctx.stroke(); ctx.setLineDash([]);
+  label(ctx, '旋轉面', Ox + 6 * dpr, 14 * dpr, T.muted, dpr);
+  // 葉片切面
+  const Lc = Math.min(Wc * 0.6, Hc * 0.34);
+  const e = [-Math.sin(th), Math.cos(th)], n = [Math.cos(th), Math.sin(th)];
+  ctx.beginPath();
+  outline(kind, 40).forEach(([xa, ya], i) => {
+    const x = (0.5 - xa) * Lc * e[0] + ya * Lc * n[0] * 1.0, y = (0.5 - xa) * Lc * e[1] + ya * Lc * n[1];
+    const [X, Y] = P(x, y); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y);
+  });
+  ctx.closePath(); ctx.fillStyle = T.muted; ctx.globalAlpha = 0.45; ctx.fill(); ctx.globalAlpha = 1;
+  ctx.strokeStyle = T.ink; ctx.lineWidth = 1.2 * dpr; ctx.stroke();
+  // 弦線延長
+  ctx.setLineDash([2 * dpr, 3 * dpr]); ctx.strokeStyle = T.ink;
+  const [c1x, c1y] = P(e[0] * Lc * 1.1, e[1] * Lc * 1.1); const [c0x, c0y] = P(-e[0] * Lc * 1.1, -e[1] * Lc * 1.1);
+  ctx.beginPath(); ctx.moveTo(c0x, c0y); ctx.lineTo(c1x, c1y); ctx.stroke();
+  // 相對風方向延長到 O 的下方
+  const [wx2, wy2] = P(Va / Wm * Lc * 1.1, -Vt / Wm * Lc * 1.1);
+  ctx.strokeStyle = T.muted; ctx.beginPath(); ctx.moveTo(Ox, Oy); ctx.lineTo(wx2, wy2); ctx.stroke(); ctx.setLineDash([]);
+  // 速度三角形：從 O − W 出發
+  const Wx = Va * s, Wy = -Vt * s;
+  const [Sx, Sy] = P(-Wx, -Wy), [Mx, My] = P(-Wx + Va * s, -Wy);
+  arrow(ctx, Sx, Sy, Mx, My, T.accent, 2 * dpr, dpr);
+  label(ctx, '風 V(1−a) ' + Va.toFixed(1) + ' m/s', Math.max(Sx, 4 * dpr), Sy - 12 * dpr, T.accent, dpr, 'left');
+  arrow(ctx, Mx, My, Ox, Oy, T.warn, 2 * dpr, dpr);
+  label(ctx, '轉動造成 ' + Vt.toFixed(1) + ' m/s', Mx + 8 * dpr, My + (Oy - My) * 0.3, T.warn, dpr);
+  arrow(ctx, Sx, Sy, Ox, Oy, T.ink, 2.5 * dpr, dpr);
+  { const wl = '相對風 W ' + Wm.toFixed(1) + ' m/s', mx_ = Sx + (Ox - Sx) * 0.4, my_ = Sy + (Oy - Sy) * 0.4;
+    ctx.font = (12 * dpr) + 'px "Noto Sans TC", sans-serif';
+    const tw = ctx.measureText(wl).width;
+    label(ctx, wl, Math.max(4 * dpr + tw, mx_ - 8 * dpr), my_ + 4 * dpr, T.ink, dpr, 'right'); }
+  // 葉片移動方向
+  const bx = 14 * dpr, by = Hc - 12 * dpr;
+  arrow(ctx, bx, by, bx, by - 34 * dpr, T.muted, 1.5 * dpr, dpr);
+  label(ctx, '葉片往上轉', bx + 8 * dpr, by - 14 * dpr, T.muted, dpr, 'left');
+  // 角度弧：畫在 O 的下方（延長線那一側），才不會和箭頭重疊
+  const up = Math.PI / 2 + Math.PI; // 數學角（朝下）
+  const angChord = up + th, angIn = up + phi;
+  function arc(r, a0, a1, color, text) {
+    ctx.strokeStyle = color; ctx.lineWidth = 1.5 * dpr; ctx.beginPath();
+    ctx.arc(Ox, Oy, r, -a1, -a0); ctx.stroke();
+    const am = (a0 + a1) / 2; label(ctx, text, Ox + Math.cos(am) * (r + 14 * dpr), Oy - Math.sin(am) * (r + 14 * dpr), color, dpr, 'center');
+  }
+  arc(Lc * 0.75, up, angChord, T.muted, 'θ');
+  const ac = det.alpha[j] >= 0 ? T[stateOf(det.alpha[j], kind)[0]] : T.muted;
+  ctx.strokeStyle = ac; ctx.lineWidth = 2 * dpr; ctx.beginPath();
+  ctx.arc(Ox, Oy, Lc * 0.95, -Math.max(angChord, angIn), -Math.min(angChord, angIn)); ctx.stroke();
+  const amid = (angChord + angIn) / 2;
+  { const at = 'α ' + det.alpha[j].toFixed(1) + '°';
+    ctx.font = (12 * dpr) + 'px "Noto Sans TC", sans-serif';
+    const ax_ = Math.min(Ox + Math.cos(amid) * Lc * 0.95 + 8 * dpr, Wc - ctx.measureText(at).width - 4 * dpr);
+    label(ctx, at, ax_, Oy - Math.sin(amid) * Lc * 0.95 + 4 * dpr, ac, dpr, 'left'); }
+  // 升力箭頭（垂直於相對風）
+  const lDir = [Vt / Wm, Va / Wm], lLen = clamp(det.cl[j], -1.5, 1.5) * Lc * 0.6;
+  if (Math.abs(lLen) > 2) {
+    const [Lx, Ly] = P(lDir[0] * lLen, lDir[1] * lLen);
+    arrow(ctx, Ox, Oy, Lx, Ly, T.good, 2 * dpr, dpr);
+    label(ctx, '升力', Lx + 6 * dpr, Ly, T.good, dpr);
+  }
+}
+
+/* ---------- 側面圖 ---------- */
+const sp = [];
+function aAt(r) {
+  r = Math.abs(r);
+  if (r < R_ROOT || r > R_TIP) return 0;
+  const j = clamp(Math.floor((r - R_ROOT) / LB * N_EL), 0, N_EL - 1);
+  return clamp(det.a[j], 0, 0.45);
+}
+function drawSide(dt) {
+  const el = cvs.side.el, ctx = el.getContext('2d'), Wc = el.width, Hc = el.height, dpr = devicePixelRatio || 1;
+  const X0 = -2, X1 = 3.2, RM = 1.55;
+  const xp = xi => (xi - X0) / (X1 - X0) * Wc, yp = r => Hc / 2 - r / (RM * R_TIP) * (Hc / 2);
+  const fxi = xi => 1 + xi / Math.sqrt(1 + xi * xi);
+  ctx.clearRect(0, 0, Wc, Hc);
+  // 粒子
+  if (dt > 0) {
+    for (let k = 0; k < 4; k++) sp.push({ xi: X0, rd: (Math.random() * 2 - 1) * RM * 0.95 * R_TIP });
+  }
+  for (let i = sp.length - 1; i >= 0; i--) {
+    const q = sp[i], a = aAt(q.rd);
+    const u = 1 - a * fxi(q.xi);
+    q.xi += u * dt * 0.9;
+    if (q.xi > X1) { sp.splice(i, 1); continue; }
+    const r = q.rd * Math.sqrt((1 - a) / u);
+    ctx.fillStyle = a > 0 ? mix(T.accent, T.warn, clamp((1 - u) / 0.6, 0, 1)) : T.muted;
+    ctx.globalAlpha = a > 0 ? 0.9 : 0.45;
+    ctx.fillRect(xp(q.xi) - 1.5 * dpr, yp(r) - 1.5 * dpr, 3 * dpr, 3 * dpr);
+  }
+  ctx.globalAlpha = 1;
+  // 流管
+  const aT = aAt(R_TIP * 0.97);
+  ctx.setLineDash([5 * dpr, 4 * dpr]); ctx.strokeStyle = T.ink; ctx.globalAlpha = 0.5; ctx.lineWidth = dpr;
+  [1, -1].forEach(sg => {
+    ctx.beginPath();
+    for (let i = 0; i <= 80; i++) {
+      const xi = X0 + (X1 - X0) * i / 80, r = sg * R_TIP * Math.sqrt((1 - aT) / (1 - aT * fxi(xi)));
+      i ? ctx.lineTo(xp(xi), yp(r)) : ctx.moveTo(xp(xi), yp(r));
+    }
+    ctx.stroke();
+  });
+  ctx.setLineDash([]); ctx.globalAlpha = 1;
+  // 葉輪
+  ctx.fillStyle = T.ink;
+  ctx.fillRect(xp(0) - 2 * dpr, yp(R_TIP), 4 * dpr, yp(-R_TIP) - yp(R_TIP));
+  ctx.fillStyle = T.surface; ctx.strokeStyle = T.ink; ctx.lineWidth = dpr;
+  ctx.beginPath(); ctx.rect(xp(0) - 6 * dpr, yp(R_ROOT), 12 * dpr, yp(-R_ROOT) - yp(R_ROOT)); ctx.fill(); ctx.stroke();
+  // 標籤
+  const am = clamp(meanA(), 0, 0.45);
+  const t1 = '上游 ' + rs.V.toFixed(1) + ' m/s', t2 = '葉輪 ≈ ' + (rs.V * (1 - am)).toFixed(1), t3 = '下游 ≈ ' + (rs.V * (1 - 2 * am)).toFixed(1) + ' m/s';
+  ctx.font = (12 * dpr) + 'px "Noto Sans TC", sans-serif'; ctx.textBaseline = 'top';
+  [[t1, X0 + 0.15, 'left'], [t2, 0.08, 'left'], [t3, X1 - 0.1, 'right']].forEach(([t, xi, al]) => {
+    ctx.textAlign = al; ctx.fillStyle = T.ink; ctx.fillText(t, xp(xi), 6 * dpr);
+  });
+}
+
+/* ---------- Cp 曲線 ---------- */
+const CPMAXY = 0.65;
+function cpLayout(el) {
+  const dpr = devicePixelRatio || 1;
+  return { l: 40 * dpr, r: 12 * dpr, t: 12 * dpr, b: 28 * dpr, W: el.width, H: el.height };
+}
+cvs.cp.el.addEventListener('pointerdown', e => {
+  const el = cvs.cp.el, rect = el.getBoundingClientRect(), dpr = devicePixelRatio || 1, L = cpLayout(el);
+  const x = (e.clientX - rect.left) * dpr;
+  const lam = 0.5 + (x - L.l) / (L.W - L.l - L.r) * 5.5;
+  rs.lam = clamp(Math.round(lam * 20) / 20, 0.5, 6);
+  document.getElementById('rt-lam').value = rs.lam; rtCompute();
+});
+function drawCp() {
+  const el = cvs.cp.el, ctx = el.getContext('2d'), dpr = devicePixelRatio || 1, L = cpLayout(el);
+  const X = lam => L.l + (lam - 0.5) / 5.5 * (L.W - L.l - L.r), Y = cp => L.H - L.b - cp / CPMAXY * (L.H - L.t - L.b);
+  ctx.clearRect(0, 0, L.W, L.H);
+  ctx.font = (11 * dpr) + 'px "JetBrains Mono", monospace'; ctx.lineWidth = dpr;
+  for (let v = 0; v <= 0.6001; v += 0.1) {
+    ctx.strokeStyle = T.faint; ctx.beginPath(); ctx.moveTo(L.l, Y(v)); ctx.lineTo(L.W - L.r, Y(v)); ctx.stroke();
+    ctx.fillStyle = T.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(v.toFixed(1), L.l - 6 * dpr, Y(v));
+  }
+  for (let l = 1; l <= 6; l++) { ctx.fillStyle = T.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(l, X(l), L.H - L.b + 6 * dpr); }
+  ctx.strokeStyle = T.muted; ctx.setLineDash([5 * dpr, 4 * dpr]); ctx.beginPath(); ctx.moveTo(L.l, Y(0.593)); ctx.lineTo(L.W - L.r, Y(0.593)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = T.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.font = (11 * dpr) + 'px "Noto Sans TC", sans-serif';
+  ctx.fillText('Betz 極限 0.593', L.W - L.r, Y(0.593) - 3 * dpr);
+  // 面積 + 線
+  ctx.beginPath(); ctx.moveTo(X(LAMS[0]), Y(0));
+  LAMS.forEach((l, i) => ctx.lineTo(X(l), Y(Math.max(0, curveCp[i]))));
+  ctx.lineTo(X(LAMS[LAMS.length - 1]), Y(0)); ctx.closePath();
+  ctx.fillStyle = T['accent-soft']; ctx.fill();
+  ctx.beginPath(); LAMS.forEach((l, i) => { const p = [X(l), Y(Math.max(0, curveCp[i]))]; i ? ctx.lineTo(...p) : ctx.moveTo(...p); });
+  ctx.strokeStyle = T.accent; ctx.lineWidth = 2 * dpr; ctx.stroke();
+  // 目前
+  const cx = X(rs.lam), cy = Y(Math.max(0, det.Cp));
+  ctx.strokeStyle = T.bad; ctx.lineWidth = dpr; ctx.setLineDash([3 * dpr, 3 * dpr]);
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, Y(0)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(cx, cy, 5 * dpr, 0, 2 * Math.PI); ctx.fillStyle = T.bad; ctx.fill();
+  ctx.font = (12 * dpr) + 'px "JetBrains Mono", monospace'; ctx.fillStyle = T.ink; ctx.textBaseline = 'bottom';
+  ctx.textAlign = cx > L.W * 0.75 ? 'right' : 'left';
+  ctx.fillText('Cp ' + det.Cp.toFixed(3), cx + (cx > L.W * 0.75 ? -8 : 8) * dpr, cy - 6 * dpr);
+}
+
+/* ---------- 主迴圈 ---------- */
+let last = performance.now(), lastTheme = -1;
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (current === 'airfoil') afFrame();
+  else if (det) {
+    if (rs.spin) { rs.angle += det.Om / 10 * dt; drawFront(); } // 角度增加＝畫面上順時針
+    else if (rtDirty) drawFront();
+    if (rtDirty || lastTheme !== themeTick) { drawFront(); drawTri(); drawCp(); rtDirty = false; lastTheme = themeTick; }
+    drawSide(rs.spin ? dt : 0);
+  }
+  requestAnimationFrame(loop);
+}
+
+lbInit(); afUI(); chips(); rtCompute();
+show(location.hash.slice(1));
+requestAnimationFrame(loop);
+window.__m22 = { bem, makeBlade, stateOf, DEG, R_TIP, LAMS, af, rs, afFrame, setAirfoil, ux };
+})();
+</script>
+
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id);
+const { bem, makeBlade, stateOf, DEG, R_TIP } = window.__m22;
+const C = { x: 230, y: 90 }, TWIST = 24.3, MID_J = 20;   // v2：實體 STL 葉尖修圓實測扭轉 24.3°（公式算至最外端理論 24.8°），中段 j=20 (r=271 mm)
+let mode = 'bem-mid'; // 'bem-mid' | 'betz-tip'
+function set(el, x1, y1, x2, y2) { el.setAttribute('x1', x1); el.setAttribute('y1', y1); el.setAttribute('x2', x2); el.setAttribute('y2', y2); }
+
+function calcState(lam, root) {
+  if (mode === 'bem-mid') {
+    const bl = makeBlade({ B: 7, pitch: root, twist: 'v2', kind: 'ClarkY' });
+    const d = bem(bl, lam, 3.5, true);
+    const th = bl.th[MID_J] / DEG, pd = d.phi[MID_J] / DEG, a = d.alpha[MID_J];
+    const rMm = Math.round(bl.r[MID_J] * 1000);
+    const rawPd = Math.atan(R_TIP / (lam * bl.r[MID_J])) / DEG;
+    return { th, pd, a, phi: d.phi[MID_J], aInd: d.a[MID_J], rawPd, rMm, section: '葉片中段' };
+  }
+  const th = root - TWIST;
+  const rawPhi = Math.atan(1 / lam), phi = (2 / 3) * rawPhi;
+  const pd = phi / DEG, a = pd - th;
+  return { th, pd, a, phi, aInd: 1 / 3, rawPd: rawPhi / DEG, rMm: Math.round(R_TIP * 1000), section: '葉尖' };
+}
+
+function draw() {
+  const lam = +$('aoa-lam').value, root = +$('aoa-th').value;
+  const st = calcState(lam, root);
+  const { th, pd, a, phi } = st;
+  $('aoa-lo').textContent = lam.toFixed(1);
+  $('aoa-to').textContent = mode === 'bem-mid'
+    ? root + '°（中段 ' + st.th.toFixed(1) + '°）'
+    : root + '°（葉尖 ' + st.th.toFixed(1) + '°）';
+  $('aoa-ph').textContent = pd.toFixed(1) + '°';
+  $('aoa-al').textContent = a.toFixed(1) + '°';
+  $('aoa-ax').textContent = (90 - root) + '°';
+
+  if (mode === 'bem-mid') {
+    $('aoa-title').textContent = '葉片中段的速度三角形（BEM 含誘導修正）';
+    $('aoa-sub').textContent = 'r = ' + st.rMm + ' mm（與翼剖面／轉動葉片分頁同段），風由下往上吹';
+    $('aoa-tv').textContent = '風速 V(1−a)';
+    $('aoa-chord-lbl').textContent = '橘虛線＝中段弦線（安裝角 θ）';
+    $('aoa-model-note').textContent = 'BEM 含誘導修正：此段減速因子 a = ' + st.aInd.toFixed(2)
+      + '（無誘導簡化角為 ' + st.rawPd.toFixed(1) + '°）。從主軸量 ＝ 90° − 葉根安裝角。';
+  } else {
+    $('aoa-title').textContent = '葉尖切面的速度三角形（書上貝茲近似）';
+    $('aoa-sub').textContent = '測試單算法：φ = ⅔·arctan(1/λ)，從葉尖往輪轂看，風由下往上吹';
+    $('aoa-tv').textContent = '風速（貝茲減速）';
+    $('aoa-chord-lbl').textContent = '橘虛線＝葉尖弦線（葉尖安裝角 θ）';
+    $('aoa-model-note').textContent = '書上近似（a ≈ 1/3）：無誘導角為 ' + st.rawPd.toFixed(1)
+      + '°，乘 ⅔ 得 φ = ' + pd.toFixed(1) + '°。從主軸量 ＝ 90° − 葉根安裝角。';
+  }
+  document.querySelectorAll('#aoa-mode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode ? 'true' : 'false'));
+
+  $('aoa-blade').setAttribute('transform', `translate(${C.x},${C.y}) rotate(${-th})`);
+  const c = Math.cos(phi), s = Math.sin(phi);
+  const E = { x: C.x - 70 * c, y: C.y + 70 * s }, L = 140;
+  const S = { x: E.x - L * c, y: E.y + L * s }, M = { x: S.x + L * c, y: S.y };
+  set($('aoa-wr'), S.x, S.y, M.x - 2, M.y); set($('aoa-vv'), M.x, M.y, M.x, E.y + 3); set($('aoa-ww'), S.x, S.y, E.x, E.y);
+  $('aoa-tr').setAttribute('x', Math.max(10, Math.min(240, S.x + L * c / 2 - 60))); $('aoa-tr').setAttribute('y', S.y + 18);
+  $('aoa-tv').setAttribute('x', M.x + 6); $('aoa-tv').setAttribute('y', (M.y + E.y) / 2 + 4);
+  $('aoa-tw').setAttribute('x', Math.max(10, (S.x + E.x) / 2 - 70)); $('aoa-tw').setAttribute('y', (S.y + E.y) / 2 - 8);
+
+  const [k, label] = stateOf(a, 'ClarkY');
+  const m = $('aoa-msg');
+  m.className = 'pill ' + k;
+  m.textContent = label + '（Clark Y 統一門檻：最佳 4～9°）';
+  const extra = $('aoa-extra-note');
+  if (a < 0) extra.textContent = '固定此 λ 比較下沒有正向升力；實際裝這麼陡時風機會自動轉慢、入流角 φ 變大，攻角會回到正值，不會一直停在煞車狀態。';
+  else if (a < 4) extra.textContent = '攻角偏小（0～4°）：氣流順但升力偏小、扭力不足。';
+  else if (a <= 9) extra.textContent = '落在 Clark Y 最佳攻角範圍（4～9°），升阻比高。';
+  else if (a <= 11) extra.textContent = '接近失速（9～11°）：升力接近峰值，再大一點會開始氣流分離。';
+  else extra.textContent = '失速（> 11°）：上表面氣流分離、阻力大增；轉得越慢時安裝角要調陡一點。';
+
+  // 即時攻角：在葉片上游畫弦線和相對風之間的弧
+  const col = 'var(--' + k + ')', R = 85, rad = d => d * Math.PI / 180;
+  const up = (d, r) => ({ x: C.x - r * Math.cos(rad(d)), y: C.y + r * Math.sin(rad(d)) });
+  set($('aoa-wx'), E.x, E.y, C.x, C.y);
+  const p1 = up(th, R), p2 = up(pd, R);
+  const arc = $('aoa-arc');
+  arc.setAttribute('d', `M${p1.x.toFixed(1)} ${p1.y.toFixed(1)} A${R} ${R} 0 0 ${a >= 0 ? 0 : 1} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`);
+  arc.style.stroke = col;
+  const lp = up((th + pd) / 2, R + 24), at = $('aoa-arct');
+  at.setAttribute('x', (lp.x - 14).toFixed(1)); at.setAttribute('y', (lp.y - 2).toFixed(1));
+  at.textContent = 'α ' + a.toFixed(1) + '°'; at.style.fill = col;
+  // 安裝角 θ：旋轉面和弦線之間（葉片前緣那一側，半徑小於攻角弧）
+  const Rt = 58, q1 = up(0, Rt), q2 = up(th, Rt);
+  $('aoa-tharc').setAttribute('d', `M${q1.x.toFixed(1)} ${q1.y.toFixed(1)} A${Rt} ${Rt} 0 0 ${th >= 0 ? 0 : 1} ${q2.x.toFixed(1)} ${q2.y.toFixed(1)}`);
+  const tl = up(th >= 0 ? -8 : th - 8, Rt + 6), tt = $('aoa-tht');
+  tt.setAttribute('x', tl.x.toFixed(1)); tt.setAttribute('y', (tl.y + 4).toFixed(1));
+  tt.textContent = 'θ ' + (Math.round(th) || 0) + '°';
+  // 入流角 φ：在速度三角形左下角，旋轉造成的風和相對風之間
+  const Rp = 34;
+  $('aoa-pharc').setAttribute('d', `M${(S.x + Rp).toFixed(1)} ${S.y.toFixed(1)} A${Rp} ${Rp} 0 0 0 ${(S.x + Rp * c).toFixed(1)} ${(S.y - Rp * s).toFixed(1)}`);
+  const pt = $('aoa-pht');
+  pt.setAttribute('x', (S.x + (Rp + 8) * Math.cos(phi / 2)).toFixed(1)); pt.setAttribute('y', (S.y - (Rp + 8) * Math.sin(phi / 2) + 4).toFixed(1));
+  pt.textContent = 'φ ' + Math.round(pd) + '°';
+  const big = $('aoa-big'); big.style.fill = col;
+  big.innerHTML = '<tspan x="20" dy="0">' + st.section + '攻角 α = φ − θ</tspan><tspan x="20" dy="20">= ' + pd.toFixed(1) + '° − ' + th.toFixed(1) + '° = ' + a.toFixed(1) + '°</tspan>';
+}
+
+document.querySelectorAll('#aoa-mode button').forEach(b => b.addEventListener('click', () => {
+  mode = b.dataset.mode; draw();
+}));
+$('aoa-p-bem').addEventListener('click', () => {
+  mode = 'bem-mid'; $('aoa-lam').value = 1.5; $('aoa-th').value = 52; draw();
+});
+$('aoa-p-book').addEventListener('click', () => {
+  mode = 'betz-tip'; $('aoa-lam').value = 0.9; $('aoa-th').value = 52; draw();
+});
+$('aoa-lam').addEventListener('input', draw);
+$('aoa-th').addEventListener('input', draw);
+$('aoa-opt').addEventListener('click', () => {
+  const lam = +$('aoa-lam').value;
+  if (mode === 'betz-tip') {
+    const pd = (2 / 3) * Math.atan(1 / lam) / DEG;
+    $('aoa-th').value = Math.max(20, Math.min(95, Math.round(pd - 7 + TWIST)));
+  } else {
+    let bestRoot = 52, bestErr = Infinity;
+    for (let r = 20; r <= 95; r++) {
+      const err = Math.abs(calcState(lam, r).a - 7);
+      if (err < bestErr) { bestErr = err; bestRoot = r; }
+    }
+    $('aoa-th').value = bestRoot;
+  }
+  draw();
+});
+draw();
+})();
+</script>
