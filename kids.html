@@ -259,15 +259,15 @@ footer { font-size: 12px; color: var(--muted); text-align: center; padding-top: 
     <div class="presets" id="p1-presets">
       <button type="button" class="preset-card" data-pre="m22v2" aria-pressed="true">
         <b>M22 3D 列印 v2（目前主力）</b>
-        <span>Clark Y 扭轉 · 7 片 · 40 cm · 風速 3.5 · λ 1.5</span>
+        <span>Clark Y 扭轉 · 7 片 · 40 cm · 1:38 · 120 Ω · 3.5 m/s</span>
       </button>
       <button type="button" class="preset-card" data-pre="m22flat" aria-pressed="false">
         <b>M22 預賽無扭轉葉片（中區 62.2 J）</b>
-        <span>平底弧面 · 無扭轉 · 7 片 · 40 cm · 風速 3.5 · λ 1.5</span>
+        <span>平底弧面無扭轉 · 7 片 · 40 cm · 1:30 · 90 Ω · 3.5 m/s</span>
       </button>
       <button type="button" class="preset-card" data-pre="lowwind" aria-pressed="false">
         <b>低風速測試（風洞 A）</b>
-        <span>Clark Y 扭轉 · 7 片 · 40 cm · 風速 2.5 · λ 1.0</span>
+        <span>Clark Y 扭轉 · 7 片 · 40 cm · 1:20 · 60 Ω · 2.5 m/s</span>
       </button>
     </div>
 
@@ -307,19 +307,55 @@ footer { font-size: 12px; color: var(--muted); text-align: center; padding-top: 
       </div>
 
       <div class="field">
-        <div class="row"><label for="p1-lam">假設轉速：葉尖速比 λ</label><output id="p1-lam-out">1.50（約 108 rpm）</output></div>
-        <input type="range" id="p1-lam" min="0.8" max="3.5" step="0.1" value="1.5">
+        <div class="row"><label for="p1-gear">齒輪比（加速倍率）</label><output id="p1-gear-out">1:38</output></div>
+        <input type="range" id="p1-gear" min="15" max="45" step="1" value="38">
         <div class="btnrow">
-          <button type="button" class="btn sm" data-lam="1.0">重負載較慢 (λ 1.0)</button>
-          <button type="button" class="btn sm" data-lam="1.5">M22 預設 (λ 1.5)</button>
-          <button type="button" class="btn sm" data-lam="2.5">輕負載較快 (λ 2.5)</button>
+          <button type="button" class="btn sm" data-gear="20">1:20（低風速）</button>
+          <button type="button" class="btn sm" data-gear="30">1:30（預賽）</button>
+          <button type="button" class="btn sm" data-gear="38">1:38（64 J）</button>
+          <button type="button" class="btn sm" data-gear="40">1:40</button>
         </div>
-        <p class="note">λ ＝ 葉尖速度 ÷ 風速。齒輪與發電機負載越重，風機轉得越慢（λ 越小）。</p>
+        <p class="note">齒輪比越高，發電機轉越快，但阻力扭力也照「平方」變大。</p>
+      </div>
+
+      <div class="field" style="grid-column:1 / -1">
+        <div class="row"><label for="p1-R">負載電阻 R</label><output id="p1-R-out">120 Ω</output></div>
+        <input type="range" id="p1-R" min="2" max="200" step="1" value="120">
+        <div class="btnrow">
+          <button type="button" class="btn sm" data-r="2">2 Ω（風洞 A 初始／易卡死）</button>
+          <button type="button" class="btn sm" data-r="30">30 Ω（風洞 B 固定）</button>
+          <button type="button" class="btn sm" data-r="90">90 Ω（中區預賽）</button>
+          <button type="button" class="btn sm" data-r="120">120 Ω</button>
+        </div>
+        <p class="note">電阻太小時電流過大、電磁煞車很重，風機會卡住轉不動；系統會依齒輪比與電阻自動解出平衡轉速 λ。</p>
       </div>
     </div>
 
+    <details style="border:1px dashed var(--line);border-radius:10px;padding:10px 14px;background:var(--bg)">
+      <summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--accent)">⚙️ 發電機與齒輪箱參數校準（目前為依 M22 實測反推的暫估值，待實測後可填入）</summary>
+      <div class="grid2" style="margin-top:10px">
+        <div class="field">
+          <div class="row"><label for="p1-Ra">發電機內阻 Ra（三用電表量）</label><output id="p1-Ra-out">10 Ω</output></div>
+          <input type="range" id="p1-Ra" min="2" max="30" step="1" value="10">
+        </div>
+        <div class="field">
+          <div class="row"><label for="p1-Ke">發電機常數 Ke（V / rad·s⁻¹）</label><output id="p1-Ke-out">0.035</output></div>
+          <input type="range" id="p1-Ke" min="0.015" max="0.060" step="0.001" value="0.035">
+        </div>
+        <div class="field">
+          <div class="row"><label for="p1-eta">齒輪箱傳動效率 η</label><output id="p1-eta-out">68%</output></div>
+          <input type="range" id="p1-eta" min="40" max="90" step="2" value="68">
+        </div>
+        <div class="field">
+          <div class="row"><label for="p1-Qf">機械摩擦扭力 Qfric</label><output id="p1-Qf-out">0.04 N·m</output></div>
+          <input type="range" id="p1-Qf" min="0.01" max="0.12" step="0.01" value="0.04">
+        </div>
+      </div>
+      <p class="note" style="margin-top:6px">暫估值已對齊 M22 實測趨勢（1:30/90 Ω > 1:35/96 Ω > 1:40/93 Ω、2 Ω 卡死、v2 1:38 表現更佳）。實測出 Ra 與開路電壓 Ke 後直接調整即可校準。</p>
+    </details>
+
     <div class="nav-footer" style="justify-content:flex-end">
-      <button type="button" class="btn primary" id="btn-run">🚀 開始執行！計算建議安裝角 →</button>
+      <button type="button" class="btn primary" id="btn-run">🚀 開始執行！計算轉速與建議安裝角 →</button>
     </div>
   </section>
 
@@ -333,26 +369,30 @@ footer { font-size: 12px; color: var(--muted); text-align: center; padding-top: 
       <span class="pill good" id="p2-pill">—</span>
     </div>
 
+    <div class="callout bad" id="p2-stuck" hidden>
+      <b>⚠️ 負載過重、風機卡住轉不起來！</b> 原因：電阻太小或齒輪比太高，發電機電磁煞車扭力大於葉片扭力。請回第 1 頁把<b>負載電阻調大</b>（如 30～90 Ω）或<b>降低齒輪比</b>再試！
+    </div>
+
     <div class="kpi-bar">
       <div class="kpi highlight">
-        <span class="k">電腦建議最佳安裝角</span>
+        <span class="k">建議最佳安裝角</span>
         <span class="v" id="k-best">—</span>
         <span class="s" id="k-best-sub">—</span>
       </div>
       <div class="kpi">
-        <span class="k">目前設定攻角 α</span>
+        <span class="k">自動解出平衡轉速</span>
+        <span class="v" id="k-lam">—</span>
+        <span class="s" id="k-lam-sub">依齒輪比與電阻計算</span>
+      </div>
+      <div class="kpi">
+        <span class="k">30 秒預估電能（趨勢）</span>
+        <span class="v" id="k-e30">—</span>
+        <span class="s" id="k-e30-sub">暫估發電機參數，僅看趨勢</span>
+      </div>
+      <div class="kpi">
+        <span class="k">目前攻角 α ／ 主軸量</span>
         <span class="v" id="k-alpha">—</span>
-        <span class="s" id="k-alpha-sub">Clark Y 最佳範圍 4～9°</span>
-      </div>
-      <div class="kpi">
-        <span class="k">氣動效率 Cp（僅看趨勢）</span>
-        <span class="v" id="k-cp">—</span>
-        <span class="s" id="k-cp-sub">Betz 理論上限 0.593</span>
-      </div>
-      <div class="kpi">
-        <span class="k">換算：從主軸量角度</span>
-        <span class="v" id="k-axis">—</span>
-        <span class="s">90° − 葉根安裝角</span>
+        <span class="s" id="k-axis-sub">從主軸量：—</span>
       </div>
     </div>
 
@@ -646,7 +686,16 @@ const state = {
   lenCm: 40,
   scale: 1.0,
   V: 3.5,
+  gear: 38,
+  RL: 120,
+  Ra: 10,
+  Ke: 0.035,
+  eta: 0.68,
+  Qfric: 0.04,
   lam: 1.5,
+  stuck: false,
+  E30: 0,
+  Vout: 0,
   bestPitch: 52,
   pitch: 52,
   triMode: 'bem-mid',
@@ -655,13 +704,54 @@ const state = {
   rotAngle: 0,
 };
 
+function solveCoupled(bl, V) {
+  const { gear: G, RL, Ra, Ke, eta, Qfric } = state;
+  let eqLam = null;
+  let prevDiff = null, prevLam = null;
+  const step = 0.2;
+  for (let lam = 0.25; lam <= 3.65; lam += step) {
+    const det = bem(bl, lam, V, true);
+    const Qem = (G * G * Ke * Ke / (Ra + RL)) * det.Om;
+    const diff = det.Q - (Qem + Qfric) / eta;
+    if (prevDiff !== null && prevDiff > 0 && diff <= 0) {
+      let lo = prevLam, hi = lam;
+      for (let it = 0; it < 6; it++) {
+        const mid = (lo + hi) / 2;
+        const dm = bem(bl, mid, V, true);
+        const qm = (G * G * Ke * Ke / (Ra + RL)) * dm.Om;
+        if (dm.Q - (qm + Qfric) / eta > 0) lo = mid; else hi = mid;
+      }
+      eqLam = (lo + hi) / 2;
+    }
+    prevDiff = diff; prevLam = lam;
+  }
+  if (eqLam === null) {
+    const det = bem(bl, 0.4, V, true);
+    return { stuck: true, lam: 0.4, rpm: 0, E30: 0, Vout: 0, det };
+  }
+  const det = bem(bl, eqLam, V, true);
+  const E = Ke * G * det.Om;
+  const I = E / (Ra + RL);
+  const Pelec = I * I * RL;
+  const rpm = det.Om * 60 / (2 * Math.PI);
+  return { stuck: false, lam: eqLam, rpm, E30: Pelec * 30, Vout: I * RL, det };
+}
+
 function findBestPitch() {
   const pr = PRESETS[state.preset];
-  let bestP = pr.min, bestCp = -1e9;
-  for (let p = pr.min; p <= pr.max; p += 1) {
+  let bestP = pr.min, bestScore = -1e9;
+  for (let p = pr.min; p <= pr.max; p += 4) {
     const bl = makeBlade({ B: state.B, scale: state.scale, pitch: p, twist: pr.twist, kind: pr.kind, lenCm: state.lenCm });
-    const cp = bem(bl, state.lam, state.V, false);
-    if (cp > bestCp) { bestCp = cp; bestP = p; }
+    const r = solveCoupled(bl, state.V);
+    const sc = r.stuck ? -100 + r.det.Q : r.E30;
+    if (sc > bestScore) { bestScore = sc; bestP = p; }
+  }
+  const lo = Math.max(pr.min, bestP - 4), hi = Math.min(pr.max, bestP + 4);
+  for (let p = lo; p <= hi; p += 1) {
+    const bl = makeBlade({ B: state.B, scale: state.scale, pitch: p, twist: pr.twist, kind: pr.kind, lenCm: state.lenCm });
+    const r = solveCoupled(bl, state.V);
+    const sc = r.stuck ? -100 + r.det.Q : r.E30;
+    if (sc > bestScore) { bestScore = sc; bestP = p; }
   }
   state.bestPitch = bestP;
   state.pitch = bestP;
@@ -693,18 +783,21 @@ function updatePage1UI() {
     : '輪轂半徑 6.6 cm，規則整機直徑上限 100 cm（老師建議 ≤ 40 cm）。';
   $('p1-scale-out').textContent = Math.round(state.scale * 100) + '%（根 ' + Math.round(100 * state.scale) + '／尖 ' + Math.round(70 * state.scale) + ' mm）';
   $('p1-V-out').textContent = state.V.toFixed(1) + ' m/s';
-  const R_TIP = R_ROOT + state.lenCm / 100;
-  const rpm = Math.round(state.lam * state.V / R_TIP * 60 / (2 * Math.PI));
-  $('p1-lam-out').textContent = state.lam.toFixed(1) + '（約 ' + rpm + ' rpm）';
+  $('p1-gear-out').textContent = '1:' + state.gear;
+  $('p1-R-out').textContent = state.RL + ' Ω';
+  $('p1-Ra-out').textContent = state.Ra + ' Ω';
+  $('p1-Ke-out').textContent = state.Ke.toFixed(3);
+  $('p1-eta-out').textContent = Math.round(state.eta * 100) + '%';
+  $('p1-Qf-out').textContent = state.Qfric.toFixed(2) + ' N·m';
   document.querySelectorAll('#p1-kind button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === state.preset ? 'true' : 'false'));
 }
 
 function applyP1Preset(name) {
-  if (name === 'm22v2') { state.preset = 'v2'; state.B = 7; state.lenCm = 40; state.scale = 1; state.V = 3.5; state.lam = 1.5; }
-  else if (name === 'm22flat') { state.preset = 'flat'; state.B = 7; state.lenCm = 40; state.scale = 1; state.V = 3.5; state.lam = 1.5; }
-  else if (name === 'lowwind') { state.preset = 'v2'; state.B = 7; state.lenCm = 40; state.scale = 1; state.V = 2.5; state.lam = 1.0; }
+  if (name === 'm22v2') { state.preset = 'v2'; state.B = 7; state.lenCm = 40; state.scale = 1; state.V = 3.5; state.gear = 38; state.RL = 120; }
+  else if (name === 'm22flat') { state.preset = 'flat'; state.B = 7; state.lenCm = 40; state.scale = 1; state.V = 3.5; state.gear = 30; state.RL = 90; }
+  else if (name === 'lowwind') { state.preset = 'v2'; state.B = 7; state.lenCm = 40; state.scale = 1; state.V = 2.5; state.gear = 20; state.RL = 60; }
   $('p1-B').value = state.B; $('p1-len').value = state.lenCm; $('p1-scale').value = state.scale;
-  $('p1-V').value = state.V; $('p1-lam').value = state.lam;
+  $('p1-V').value = state.V; $('p1-gear').value = state.gear; $('p1-R').value = state.RL;
   document.querySelectorAll('#p1-presets button').forEach(b => b.setAttribute('aria-pressed', b.dataset.pre === name ? 'true' : 'false'));
   updatePage1UI();
 }
@@ -714,22 +807,30 @@ document.querySelectorAll('#p1-kind button').forEach(b => b.addEventListener('cl
   document.querySelectorAll('#p1-presets button').forEach(x => x.setAttribute('aria-pressed', 'false'));
   updatePage1UI();
 }));
-['B','len','scale','V','lam'].forEach(k => {
+['B','len','scale','V','gear','R','Ra','Ke','eta','Qf'].forEach(k => {
   $('p1-' + k).addEventListener('input', e => {
     const v = +e.target.value;
     if (k === 'B') state.B = v;
     else if (k === 'len') state.lenCm = v;
     else if (k === 'scale') state.scale = v;
     else if (k === 'V') state.V = v;
-    else if (k === 'lam') state.lam = v;
-    document.querySelectorAll('#p1-presets button').forEach(x => x.setAttribute('aria-pressed', 'false'));
+    else if (k === 'gear') state.gear = v;
+    else if (k === 'R') state.RL = v;
+    else if (k === 'Ra') state.Ra = v;
+    else if (k === 'Ke') state.Ke = v;
+    else if (k === 'eta') state.eta = v / 100;
+    else if (k === 'Qf') state.Qfric = v;
+    if (!['Ra','Ke','eta','Qf'].includes(k)) {
+      document.querySelectorAll('#p1-presets button').forEach(x => x.setAttribute('aria-pressed', 'false'));
+    }
     updatePage1UI();
   });
 });
-document.querySelectorAll('[data-lam]').forEach(b => b.addEventListener('click', () => {
-  state.lam = +b.dataset.lam;
-  $('p1-lam').value = state.lam;
-  updatePage1UI();
+document.querySelectorAll('[data-gear]').forEach(b => b.addEventListener('click', () => {
+  state.gear = +b.dataset.gear; $('p1-gear').value = state.gear; updatePage1UI();
+}));
+document.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', () => {
+  state.RL = +b.dataset.r; $('p1-R').value = state.RL; updatePage1UI();
 }));
 
 function runSimulation() {
@@ -748,19 +849,24 @@ $('btn-run').addEventListener('click', runSimulation);
 function calcTriState() {
   const pr = PRESETS[state.preset];
   const bl = makeBlade({ B: state.B, scale: state.scale, pitch: state.pitch, twist: pr.twist, kind: pr.kind, lenCm: state.lenCm });
-  const det = bem(bl, state.lam, state.V, true);
+  const eq = solveCoupled(bl, state.V);
   state.blade = bl;
-  state.det = det;
+  state.det = eq.det;
+  state.lam = eq.lam;
+  state.stuck = eq.stuck;
+  state.E30 = eq.E30;
+  state.Vout = eq.Vout;
+  const det = eq.det;
   if (state.triMode === 'bem-mid' || pr.twist === null) {
     const th = bl.th[MID_J] / DEG, pd = det.phi[MID_J] / DEG, a = det.alpha[MID_J];
     const rMm = Math.round(bl.r[MID_J] * 1000);
     const rawPd = Math.atan(bl.R_TIP / (state.lam * bl.r[MID_J])) / DEG;
-    return { th, pd, a, phi: det.phi[MID_J], aInd: det.a[MID_J], rawPd, rMm, section: '葉片中段', det, bl };
+    return { th, pd, a, phi: det.phi[MID_J], aInd: det.a[MID_J], rawPd, rMm, section: '葉片中段', det, bl, eq };
   }
   const th = state.pitch - TWIST_PHYS;
   const rawPhi = Math.atan(1 / state.lam), phi = (2 / 3) * rawPhi;
   const pd = phi / DEG, a = pd - th;
-  return { th, pd, a, phi, aInd: 1 / 3, rawPd: rawPhi / DEG, rMm: Math.round(bl.R_TIP * 1000), section: '葉尖', det, bl };
+  return { th, pd, a, phi, aInd: 1 / 3, rawPd: rawPhi / DEG, rMm: Math.round(bl.R_TIP * 1000), section: '葉尖', det, bl, eq };
 }
 
 function setLine(el, x1, y1, x2, y2) { el.setAttribute('x1', x1); el.setAttribute('y1', y1); el.setAttribute('x2', x2); el.setAttribute('y2', y2); }
@@ -768,26 +874,29 @@ function setLine(el, x1, y1, x2, y2) { el.setAttribute('x1', x1); el.setAttribut
 function renderPage2() {
   const pr = PRESETS[state.preset];
   const st = calcTriState();
-  const { th, pd, a, phi, det, bl } = st;
-  const rpm = Math.round(det.Om * 60 / (2 * Math.PI));
+  const { th, pd, a, phi, det, eq } = st;
+  const rpm = eq.stuck ? 0 : Math.round(eq.rpm);
 
-  $('p2-summary').textContent = `${pr.name} · ${state.B} 片 · 葉長 ${state.lenCm} cm · 風速 ${state.V.toFixed(1)} m/s · λ ${state.lam.toFixed(1)}（約 ${rpm} rpm）`;
+  $('p2-stuck').hidden = !eq.stuck;
+  $('p2-summary').textContent = `${pr.name} · ${state.B} 片 · ${state.lenCm} cm · 齒比 1:${state.gear} · 電阻 ${state.RL} Ω · 風速 ${state.V.toFixed(1)} m/s`;
   $('k-best').textContent = state.bestPitch + '°';
   $('k-best-sub').textContent = pr.twist
     ? `葉根 ${state.bestPitch}° ／ 實體葉尖約 ${Math.round(state.bestPitch - TWIST_PHYS)}°`
     : '整片無扭轉（葉根到葉尖同角度，攻角不固定）';
+  $('k-lam').textContent = eq.stuck ? '卡住' : `λ ${eq.lam.toFixed(2)}`;
+  $('k-lam-sub').textContent = eq.stuck ? '負載過重轉不動' : `葉輪約 ${rpm} rpm（氣動 Cp ${det.Cp.toFixed(2)}）`;
+  $('k-e30').textContent = eq.stuck ? '0 J' : `${eq.E30.toFixed(1)} J`;
+  $('k-e30-sub').textContent = eq.stuck ? '需調高電阻或降齒比' : `電壓約 ${eq.Vout.toFixed(1)} V（暫估趨勢）`;
   $('k-alpha').textContent = a.toFixed(1) + '°';
-  const ast = POLARS[pr.kind][2];
-  $('k-alpha-sub').textContent = `${pr.kind} 最佳範圍 4～${ast - 1}°`;
-  $('k-cp').textContent = det.Cp.toFixed(3);
-  $('k-axis').textContent = (90 - state.pitch) + '°';
+  $('k-axis-sub').textContent = `從主軸量：${90 - state.pitch}°（90° − 葉根角）`;
 
-  const [cls, lbl] = stateOf(a, pr.kind);
+  const [cls, lbl] = eq.stuck ? ['bad', '負載過重卡住'] : stateOf(a, pr.kind);
+  const ast = POLARS[pr.kind][2];
   $('p2-pill').className = 'pill ' + cls;
   $('p2-pill').textContent = lbl;
 
   $('p2-pitch').value = state.pitch;
-  $('p2-pitch-lbl').textContent = pr.twist ? '葉根安裝角（自己拉看看）' : '整片安裝角（無扭轉，自己拉看看）';
+  $('p2-pitch-lbl').textContent = pr.twist ? '葉根安裝角（拉看看：轉速 λ 會跟著自動變！）' : '整片安裝角（無扭轉，拉看看轉速怎麼變）';
   $('p2-pitch-out').textContent = pr.twist
     ? `根 ${state.pitch}°（${st.section} ${th.toFixed(1)}°）`
     : `${state.pitch}°`;
@@ -809,7 +918,7 @@ function renderPage2() {
     $('svg-chord-lbl').textContent = '橘虛線＝中段弦線（安裝角 θ）';
     $('p2-model-note').textContent = pr.twist === null
       ? `無扭轉葉片雖然有平底弧面，但葉根到葉尖共用同一安裝角：看下方正面圖可發現內段（紅／失速）與外段（橘／灰）攻角不固定，無法整片都落在最佳範圍。`
-      : `此段減速因子 a = ${st.aInd.toFixed(2)}（無誘導角 ${st.rawPd.toFixed(1)}°）。轉越慢（λ 越小），風越斜、建議安裝角越陡。`;
+      : `此段減速因子 a = ${st.aInd.toFixed(2)}（無誘導角 ${st.rawPd.toFixed(1)}°）。注意：調陡安裝角時，葉輪會自動轉慢、λ 變小，這才是真實風機的反應！`;
   } else {
     $('tri-title').textContent = '葉尖切面的速度三角形（書上貝茲近似）';
     $('tri-sub').textContent = '公式 φ = ⅔·arctan(1/λ) · 實體扭轉 24.3°';
@@ -1161,7 +1270,9 @@ function updatePage3Text() {
 function syncPage3FromState(fresh) {
   const pr = PRESETS[state.preset];
   const bl = makeBlade({ B: state.B, scale: state.scale, pitch: state.pitch, twist: pr.twist, kind: pr.kind, lenCm: state.lenCm });
-  const det = bem(bl, state.lam, state.V, true);
+  const eq = solveCoupled(bl, state.V);
+  state.lam = eq.lam; state.stuck = eq.stuck;
+  const det = eq.det;
   af.kind = pr.kind;
   const al = det.alpha[MID_J];
   af.alpha = Math.round(clamp(al, -5, 30));
@@ -1211,7 +1322,7 @@ let lastT = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000);
   lastT = now;
-  if (state.page === 2 && state.det && !reduceMotion) {
+  if (state.page === 2 && state.det && !state.stuck && !reduceMotion) {
     state.rotAngle += state.det.Om * dt / 10;
     drawMiniRotor();
   } else if (state.page === 3) {
