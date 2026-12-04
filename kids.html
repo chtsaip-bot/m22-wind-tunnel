@@ -280,13 +280,13 @@ footer { font-size: 12px; color: var(--muted); text-align: center; padding-top: 
 
     <div class="grid2">
       <div class="field">
-        <div class="row"><span>翼型切面（形狀）</span></div>
+        <div class="row"><span>葉片翼型與扭轉</span></div>
         <div class="seg" id="p1-airfoil">
-          <button type="button" data-af="ClarkY" aria-pressed="true">Clark Y<br>平底弧面</button>
-          <button type="button" data-af="平板" aria-pressed="false">平板<br>無弧度</button>
-          <button type="button" data-af="彎板" aria-pressed="false">彎板 5%<br>B 版</button>
+          <button type="button" data-af="ClarkY" data-tw-mode="twist" aria-pressed="true">平底弧面＋扭轉<br>3D 列印 v2</button>
+          <button type="button" data-af="ClarkY" data-tw-mode="flat" aria-pressed="false">平底弧面、無扭轉<br>預賽版</button>
+          <button type="button" data-af="平板" data-tw-mode="flat" aria-pressed="false">平板<br>無弧度、無扭轉</button>
         </div>
-        <p class="note">M22 3D 列印 v2 與預賽葉片皆為平底弧面（差別在有沒有扭轉）。</p>
+        <p class="note">點選會自動帶入對應的扭轉角（24.3° 或 0°），下方仍可自行微調。</p>
       </div>
 
       <div class="field">
@@ -950,7 +950,12 @@ function updatePage1UI() {
   $('p1-eta-out').textContent = Math.round(state.eta * 100) + '%';
   $('p1-Qf-out').textContent = state.Qfric.toFixed(2) + ' N·m';
   $('p1-Qs-out').textContent = state.Qstart.toFixed(2) + ' N·m';
-  document.querySelectorAll('#p1-airfoil button').forEach(b => b.setAttribute('aria-pressed', b.dataset.af === state.kind ? 'true' : 'false'));
+  const hasTw = state.twistDeg > 0.05;
+  document.querySelectorAll('#p1-airfoil button').forEach(b => {
+    const matchKind = b.dataset.af === state.kind;
+    const matchTw = state.kind === '平板' ? true : (b.dataset.twMode === 'twist') === hasTw;
+    b.setAttribute('aria-pressed', (matchKind && matchTw) ? 'true' : 'false');
+  });
   document.querySelectorAll('#p1-rmode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.rm === state.rMode ? 'true' : 'false'));
 }
 
@@ -965,6 +970,7 @@ function applyP1Preset(name) {
 document.querySelectorAll('#p1-presets button').forEach(b => b.addEventListener('click', () => applyP1Preset(b.dataset.pre)));
 document.querySelectorAll('#p1-airfoil button').forEach(b => b.addEventListener('click', () => {
   state.kind = b.dataset.af;
+  state.twistDeg = b.dataset.twMode === 'twist' ? TWIST_PHYS : 0;
   document.querySelectorAll('#p1-presets button').forEach(x => x.setAttribute('aria-pressed', 'false'));
   updatePage1UI();
 }));
