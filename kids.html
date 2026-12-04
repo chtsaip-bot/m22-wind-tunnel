@@ -304,7 +304,7 @@ footer { font-size: 12px; color: var(--muted); text-align: center; padding-top: 
           <span class="num-box"><input type="number" class="num-in" id="n-len" min="15" max="45" step="0.5" value="40"> cm</span>
         </div>
         <input type="range" id="p1-len" min="15" max="45" step="0.5" value="40">
-        <p class="note" id="p1-len-note">整機直徑 93.2 cm（上限 100 cm）· 展弦比 4.7</p>
+        <p class="note" id="p1-len-note">理論直徑 93.2 cm（實測轉子直徑 92 cm，上限 100 cm）· 展弦比 4.7</p>
       </div>
 
       <div class="field">
@@ -365,7 +365,7 @@ footer { font-size: 12px; color: var(--muted); text-align: center; padding-top: 
     </div>
 
     <details style="border:1px dashed var(--line);border-radius:10px;padding:10px 14px;background:var(--bg)">
-      <summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--accent)">⚙️ 發電機與齒輪箱參數校準（目前為依 M22 實測反推的暫估值，待實測後可填入）</summary>
+      <summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--accent)">⚙️ 發電機與齒輪箱參數校準（目前皆為暫估值，尚未實測；僅供方向參考）</summary>
       <div class="grid2" style="margin-top:10px">
         <div class="field">
           <div class="row"><label for="p1-Ra">發電機內阻 Ra（三用電表量）</label><output id="p1-Ra-out">10 Ω</output></div>
@@ -376,15 +376,19 @@ footer { font-size: 12px; color: var(--muted); text-align: center; padding-top: 
           <input type="range" id="p1-Ke" min="0.015" max="0.060" step="0.001" value="0.035">
         </div>
         <div class="field">
-          <div class="row"><label for="p1-eta">齒輪箱傳動效率 η</label><output id="p1-eta-out">68%</output></div>
+          <div class="row"><label for="p1-eta">齒輪箱傳動效率 η（暫估）</label><output id="p1-eta-out">68%</output></div>
           <input type="range" id="p1-eta" min="40" max="90" step="2" value="68">
         </div>
         <div class="field">
-          <div class="row"><label for="p1-Qf">機械摩擦扭力 Qfric</label><output id="p1-Qf-out">0.04 N·m</output></div>
+          <div class="row"><label for="p1-Qf">運轉摩擦扭力 Qfric（暫估）</label><output id="p1-Qf-out">0.04 N·m</output></div>
           <input type="range" id="p1-Qf" min="0.01" max="0.12" step="0.01" value="0.04">
         </div>
+        <div class="field" style="grid-column:1 / -1">
+          <div class="row"><label for="p1-Qs">靜止起動門檻扭力 Qstart（葉輪軸，暫估；含靜摩擦與發電機頓轉）</label><output id="p1-Qs-out">0.08 N·m</output></div>
+          <input type="range" id="p1-Qs" min="0.02" max="0.25" step="0.01" value="0.08">
+        </div>
       </div>
-      <p class="note" style="margin-top:6px">暫估值已對齊 M22 實測趨勢（重負載 λ ≈ 1.0–1.6）。實測出 Ra 與開路電壓 Ke 後直接調整即可校準。</p>
+      <p class="note" style="margin-top:6px"><b>⚠️ 尚未實測校準：</b>齒輪比、電阻與 30 秒電能僅供「方向參考」，請勿當成最終定論。<b>10 分鐘實測校準法：</b>① 用三用電表直接量發電機兩端得 Ra；② 拆掉負載手轉主軸，同時量開路電壓 V<sub>oc</sub> 與轉速 rpm，即可算出 Ke = V<sub>oc</sub> ÷ (G × 2π × rpm / 60)。</p>
     </details>
 
     <div class="nav-footer" style="justify-content:flex-end">
@@ -403,30 +407,39 @@ footer { font-size: 12px; color: var(--muted); text-align: center; padding-top: 
     </div>
 
     <div class="callout bad" id="p2-stuck" hidden>
-      <b>⚠️ 負載過重、風機卡住轉不起來！</b> 原因：電阻太小或齒輪比太高，發電機電磁煞車扭力大於葉片扭力。按右邊「⭐ 回到全部最佳建議」或把電阻調大／齒輪比調小！
+      <b>⚠️ 風機可能無法起動或負載過重卡住！</b> <span id="p2-stuck-msg">原因：起動扭力不足或電阻太小、齒輪比太高。</span>
     </div>
+
+    <div class="callout warn" id="p2-warn-box" hidden></div>
 
     <div class="kpi-bar">
       <div class="kpi highlight">
-        <span class="k">建議安裝角</span>
+        <span class="k">建議安裝角（氣動趨勢）</span>
         <span class="v" id="k-best">—</span>
         <span class="s" id="k-best-sub">—</span>
       </div>
       <div class="kpi highlight">
-        <span class="k">建議齒輪比 ／ 電阻</span>
+        <span class="k">參考齒輪比 ／ 電阻（待實測）</span>
         <span class="v" id="k-gr">—</span>
-        <span class="s" id="k-gr-sub">系統依暫估發電機算出</span>
+        <span class="s" id="k-gr-sub">方向參考（發電機參數待實測）</span>
       </div>
       <div class="kpi">
-        <span class="k">目前平衡轉速</span>
+        <span class="k">自力起動平衡轉速</span>
         <span class="v" id="k-lam">—</span>
         <span class="s" id="k-lam-sub">—</span>
       </div>
       <div class="kpi">
-        <span class="k">30 秒預估電能（趨勢）</span>
+        <span class="k">30 秒預估電能（未校準參考）</span>
         <span class="v" id="k-e30">—</span>
         <span class="s" id="k-e30-sub">從主軸量：—</span>
       </div>
+    </div>
+
+    <div class="callout" id="p2-bench" style="font-size:13px">
+      <b>📌 M22 實測基準對照（模擬與實機差異請以此為準）：</b>
+      ① 中高速自測（11/25）：<b>52° ／ 1:38 → 64 J（隊史最佳）</b>，電阻當天未記錄；模擬因發電機參數（Ra、Ke、η、Qfric）尚未實測，會算出不同齒比與電能，僅供方向參考。
+      ② 低速測試（11/29，只開 2 台風扇、未量風速）：<b>52° 用 1:20、1:30 皆轉不起來</b>；<b>32° 用 1:20 可起動得 5 J</b>。
+      ③ 風洞 B 固定 30 Ω 尚未實測，建議方向（降齒比）需上機驗證。
     </div>
 
     <div class="layout-s2">
@@ -738,6 +751,7 @@ const state = {
   Ke: 0.035,
   eta: 0.68,
   Qfric: 0.04,
+  Qstart: 0.08,
   bestPitch: 52,
   bestGear: 38,
   bestRL: 120,
@@ -769,15 +783,41 @@ function buildBlade(pitch = state.pitch) {
   });
 }
 
-function solveCoupled(bl, V, G = state.gear, RL = state.RL) {
-  const { Ra, Ke, eta, Qfric } = state;
-  let eqLam = null;
+function calcStaticTorque(bl, V) {
+  const { B, r, c, th, kind, LB } = bl;
+  let Q0 = 0;
+  for (let j = 0; j < N_EL; j++) {
+    const alpha = Math.PI / 2 - th[j];
+    const [cl] = polar(alpha, kind, V * c[j] / NU_AIR);
+    Q0 += 0.5 * RHO * V * V * c[j] * cl * r[j] * B;
+  }
+  return Q0 * (LB / N_EL);
+}
+
+function solveCoupled(bl, V, G = state.gear, RL = state.RL, checkUpper = false) {
+  const { Ra, Ke, eta, Qfric, Qstart } = state;
+  const QstartAero = calcStaticTorque(bl, V);
+  if (QstartAero <= Qstart) {
+    const det = bem(bl, 0.4, V, true);
+    return {
+      stuck: true, stuckReason: 'startup', QstartAero, QstartThresh: Qstart,
+      lam: 0.4, rpm: 0, E30: 0, Vout: 0, hasUpperEq: false, upperLam: null, det
+    };
+  }
+  let eqLam = null, upperLam = null;
   let prevDiff = null, prevLam = null;
   const step = 0.2;
-  for (let lam = 0.25; lam <= 3.65; lam += step) {
+  for (let lam = 0.15; lam <= 3.65; lam += step) {
     const det = bem(bl, lam, V, true);
     const Qem = (G * G * Ke * Ke / (Ra + RL)) * det.Om;
     const diff = det.Q - (Qem + Qfric) / eta;
+    if (prevDiff === null && diff <= 0) {
+      const d0 = bem(bl, 0.4, V, true);
+      return {
+        stuck: true, stuckReason: 'load', QstartAero, QstartThresh: Qstart,
+        lam: 0.4, rpm: 0, E30: 0, Vout: 0, hasUpperEq: false, upperLam: null, det: d0
+      };
+    }
     if (prevDiff !== null && prevDiff > 0 && diff <= 0) {
       let lo = prevLam, hi = lam;
       for (let it = 0; it < 6; it++) {
@@ -786,20 +826,33 @@ function solveCoupled(bl, V, G = state.gear, RL = state.RL) {
         const qm = (G * G * Ke * Ke / (Ra + RL)) * dm.Om;
         if (dm.Q - (qm + Qfric) / eta > 0) lo = mid; else hi = mid;
       }
-      eqLam = (lo + hi) / 2;
+      const root = (lo + hi) / 2;
+      if (eqLam === null) {
+        eqLam = root;
+        if (!checkUpper) break;
+      } else {
+        upperLam = root;
+      }
     }
     prevDiff = diff; prevLam = lam;
   }
   if (eqLam === null) {
     const det = bem(bl, 0.4, V, true);
-    return { stuck: true, lam: 0.4, rpm: 0, E30: 0, Vout: 0, det };
+    return {
+      stuck: true, stuckReason: 'load', QstartAero, QstartThresh: Qstart,
+      lam: 0.4, rpm: 0, E30: 0, Vout: 0, hasUpperEq: false, upperLam: null, det
+    };
   }
   const det = bem(bl, eqLam, V, true);
   const E = Ke * G * det.Om;
   const I = E / (Ra + RL);
   const Pelec = I * I * RL;
   const rpm = det.Om * 60 / (2 * Math.PI);
-  return { stuck: false, lam: eqLam, rpm, E30: Pelec * 30, Vout: I * RL, det };
+  return {
+    stuck: false, stuckReason: null, QstartAero, QstartThresh: Qstart,
+    lam: eqLam, rpm, E30: Pelec * 30, Vout: I * RL,
+    hasUpperEq: upperLam !== null, upperLam, det
+  };
 }
 
 function findBestPitch() {
@@ -871,9 +924,12 @@ function updatePage1UI() {
   const diam = ((state.rRootMm / 10) + state.lenCm) * 2;
   const avgChordCm = (state.cRootMm + state.cTipMm) / 20;
   const ar = state.lenCm / Math.max(avgChordCm, 0.1);
+  const isM22Std = Math.abs(state.lenCm - 40) < 0.05 && Math.abs(state.rRootMm - 66) < 0.5;
   $('p1-len-note').textContent = diam > 100
-    ? `⚠️ 注意：整機直徑 ${diam.toFixed(1)} cm 超過規則上限 100 cm！展弦比 ${ar.toFixed(1)}`
-    : `整機直徑 ${diam.toFixed(1)} cm（上限 100 cm）· 展弦比 ${ar.toFixed(1)}`;
+    ? `⚠️ 注意：理論直徑 ${diam.toFixed(1)} cm 超過規則上限 100 cm！展弦比 ${ar.toFixed(1)}`
+    : isM22Std
+      ? `理論直徑 ${diam.toFixed(1)} cm（實測轉子直徑 92 cm，上限 100 cm）· 展弦比 ${ar.toFixed(1)}`
+      : `理論直徑 ${diam.toFixed(1)} cm（上限 100 cm）· 展弦比 ${ar.toFixed(1)}`;
   $('p1-B').value = state.B; $('n-B').value = state.B;
   $('p1-len').value = state.lenCm; $('n-len').value = state.lenCm;
   $('p1-twist').value = state.twistDeg; $('n-twist').value = state.twistDeg;
@@ -885,6 +941,7 @@ function updatePage1UI() {
   $('p1-Ke-out').textContent = state.Ke.toFixed(3);
   $('p1-eta-out').textContent = Math.round(state.eta * 100) + '%';
   $('p1-Qf-out').textContent = state.Qfric.toFixed(2) + ' N·m';
+  $('p1-Qs-out').textContent = state.Qstart.toFixed(2) + ' N·m';
   document.querySelectorAll('#p1-airfoil button').forEach(b => b.setAttribute('aria-pressed', b.dataset.af === state.kind ? 'true' : 'false'));
   document.querySelectorAll('#p1-rmode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.rm === state.rMode ? 'true' : 'false'));
 }
@@ -932,13 +989,14 @@ bindPair('ctip', 'cTipMm', 20, 160);
 bindPair('rroot', 'rRootMm', 30, 120);
 bindPair('V', 'V', 2, 6);
 
-['Ra','Ke','eta','Qf'].forEach(k => {
+['Ra','Ke','eta','Qf','Qs'].forEach(k => {
   $('p1-' + k).addEventListener('input', e => {
     const v = +e.target.value;
     if (k === 'Ra') state.Ra = v;
     else if (k === 'Ke') state.Ke = v;
     else if (k === 'eta') state.eta = v / 100;
     else if (k === 'Qf') state.Qfric = v;
+    else if (k === 'Qs') state.Qstart = v;
     updatePage1UI();
   });
 });
@@ -960,7 +1018,7 @@ $('btn-run').addEventListener('click', runSimulation);
 /* ---------- PAGE 2 邏輯（建議設定 + 速度三角形 + 轉動小圖） ---------- */
 function calcTriState() {
   const bl = buildBlade(state.pitch);
-  const eq = solveCoupled(bl, state.V);
+  const eq = solveCoupled(bl, state.V, state.gear, state.RL, true);
   state.blade = bl;
   state.det = eq.det;
   state.lam = eq.lam;
@@ -990,19 +1048,41 @@ function renderPage2() {
   const rpm = eq.stuck ? 0 : Math.round(eq.rpm);
 
   $('p2-stuck').hidden = !eq.stuck;
+  if (eq.stuck) {
+    $('p2-stuck-msg').textContent = eq.stuckReason === 'startup'
+      ? `靜止起動氣動扭力僅 ${eq.QstartAero.toFixed(3)} N·m，小於暫估起動門檻 ${eq.QstartThresh.toFixed(2)} N·m，無法自力起動（可減輕葉片／降低齒輪箱摩擦或調整安裝角；注意門檻為暫估值，需以實測為準）。`
+      : `電阻太小或齒輪比太高，低速運轉時電磁煞車與摩擦扭力大於葉片扭力。按右邊「⭐ 回到全部最佳建議」或把電阻調大／齒輪比調小！`;
+  }
+  const warns = [];
+  if (!eq.stuck && (eq.QstartAero < eq.QstartThresh * 1.6 || state.V <= 2.6)) {
+    warns.push(`<b>起動餘裕偏低警示：</b>目前靜止起動扭力估算為 ${eq.QstartAero.toFixed(3)} N·m（暫估門檻 ${eq.QstartThresh.toFixed(2)} N·m）。因為起動門檻為暫估值且 11/29 低速實測 52° 在 1:20、1:30 曾轉不起來，低速風洞務必實機測試起動！`);
+  }
+  if (!eq.stuck && eq.hasUpperEq) {
+    warns.push(`<b>雙穩態提醒：</b>此設定在 λ ≈ ${eq.upperLam.toFixed(2)} 另有高轉速平衡點，但實機從靜止自力起動會先停在低速 λ = ${eq.lam.toFixed(2)}，無法自行跨過失速區，程式已保守採用低速解。`);
+  }
+  if (state.rMode === 'fixed30') {
+    warns.push(`<b>風洞 B（固定 30 Ω）提醒：</b>齒輪比與電能強烈依賴尚未實測的發電機 Ra 與 Ke，目前結果僅作為「30 Ω 負載較重、可能需要降齒比」的方向提示，不能當最終結論。`);
+  }
+  $('p2-warn-box').hidden = warns.length === 0;
+  $('p2-warn-box').innerHTML = warns.join('<br>');
+
   $('p2-summary').textContent = `${bladeTitle()} · ${state.B} 片 · 長 ${state.lenCm} cm · 寬 ${state.cRootMm}/${state.cTipMm} mm · 風速 ${state.V.toFixed(1)} m/s`;
   $('k-best').textContent = state.bestPitch + '°';
   $('k-best-sub').textContent = hasTwist
     ? `葉根 ${state.bestPitch}° ／ 葉尖約 ${Math.round(state.bestPitch - state.twistDeg)}°（主軸量 ${90 - state.bestPitch}°）`
     : `無扭轉（主軸量 ${90 - state.bestPitch}°）`;
   $('k-gr').textContent = `1:${state.bestGear} ／ ${state.bestRL} Ω`;
-  $('k-gr-sub').textContent = state.rMode === 'fixed30' ? '風洞 B 固定 30 Ω 最佳齒比' : '依暫估發電機建議之黃金搭配';
-  $('k-lam').textContent = eq.stuck ? '卡住' : `λ ${eq.lam.toFixed(2)}`;
-  $('k-lam-sub').textContent = eq.stuck ? '負載過重轉不動' : `葉輪約 ${rpm} rpm（氣動 Cp ${det.Cp.toFixed(2)}）`;
+  $('k-gr-sub').textContent = state.rMode === 'fixed30' ? '風洞 B 固定 30 Ω 方向參考（待實測）' : '方向參考（發電機參數待實測）';
+  $('k-lam').textContent = eq.stuck ? '轉不動' : `λ ${eq.lam.toFixed(2)}`;
+  $('k-lam-sub').textContent = eq.stuck
+    ? (eq.stuckReason === 'startup' ? '靜止起動扭力不足（暫估門檻）' : '負載過重轉不動')
+    : `葉輪約 ${rpm} rpm（氣動 Cp ${det.Cp.toFixed(2)}）`;
   $('k-e30').textContent = eq.stuck ? '0 J' : `${eq.E30.toFixed(1)} J`;
-  $('k-e30-sub').textContent = eq.stuck ? '需調高電阻或降齒比' : `攻角 α ${a.toFixed(1)}° · 電壓約 ${eq.Vout.toFixed(1)} V`;
+  $('k-e30-sub').textContent = eq.stuck ? '請檢查起動條件或調高電阻／降齒比' : `攻角 α ${a.toFixed(1)}° · 起動扭力 ${eq.QstartAero.toFixed(3)} N·m`;
 
-  const [cls, lbl] = eq.stuck ? ['bad', '負載過重卡住'] : stateOf(a, state.kind);
+  const [cls, lbl] = eq.stuck
+    ? ['bad', eq.stuckReason === 'startup' ? '可能無法起動' : '負載過重卡住']
+    : stateOf(a, state.kind);
   const ast = POLARS[state.kind][2];
   $('p2-pill').className = 'pill ' + cls;
   $('p2-pill').textContent = lbl;
