@@ -859,10 +859,11 @@ function findBestPitch() {
   const { min, max } = pitchBounds();
   const { V, Ra, Ke, eta, Qfric, rMode } = state;
   const fixedR = rMode === 'fixed30' ? 30 : null;
+  // 第 1 階段：在 KidWind 實機負載轉速區間（λ 0.8～1.55）找基準角，避免無高轉速阻尼時跑到不切實際的 λ≈2.8
   let bestAero = { P: -1, p: state.twistDeg > 0.05 ? 52 : 34, lam: 1.5, d: null };
   for (let p = min; p <= max; p += 4) {
     const bl = buildBlade(p);
-    for (const lam of [1.1, 1.35, 1.55]) {
+    for (const lam of [0.8, 1.1, 1.35, 1.55]) {
       const d = bem(bl, lam, V, true);
       const netQ = eta * d.Q - Qfric;
       if (netQ <= 0) continue;
@@ -871,18 +872,25 @@ function findBestPitch() {
     }
   }
   if (!bestAero.d) bestAero.d = bem(buildBlade(bestAero.p), 1.2, V, true);
-  let best = { score: -1e9, p: bestAero.p, G: 30, RL: fixedR || 90 };
-  const pLo = Math.max(min, bestAero.p - 6), pHi = Math.min(max, bestAero.p + 6);
+
+  // 第 2 階段：往低角搜 6°、往高角一路搜到 max（避免低風速／重負載時漏掉更陡的自力起動角度）
+  let best = { score: -1e9, p: bestAero.p, G: fixedR ? 20 : 30, RL: fixedR || 90 };
+  const pList = [];
+  const pLo = Math.max(min, bestAero.p - 6);
+  const pMidHi = Math.min(max, bestAero.p + 6);
+  for (let p = pLo; p <= pMidHi; p += 2) pList.push(p);
+  for (let p = pMidHi + 4; p <= max; p += 4) pList.push(p);
+
   const netQ = Math.max(0.015, eta * bestAero.d.Q - Qfric);
   const Gcands = [20, 25, 30, 35, 38, 40];
-  for (let p = pLo; p <= pHi; p += 2) {
+  for (const p of pList) {
     const bl = buildBlade(p);
     if (fixedR) {
       const G0 = Math.round(Math.sqrt(netQ * (Ra + fixedR) / (Ke * Ke * bestAero.d.Om)));
-      const gs = [...new Set([clamp(G0, 15, 45), clamp(G0 - 3, 15, 45), clamp(G0 + 3, 15, 45), 20, 25, 30])];
+      const gs = [...new Set([clamp(G0, 15, 45), clamp(G0 - 3, 15, 45), clamp(G0 + 3, 15, 45), 15, 20, 25, 30])];
       for (const G of gs) {
         const r = solveCoupled(bl, V, G, fixedR);
-        const sc = r.stuck ? -100 + r.det.Q : r.E30;
+        const sc = r.stuck ? -100 + r.QstartAero : r.E30;
         if (sc > best.score) best = { score: sc, p, G, RL: fixedR };
       }
     } else {
@@ -890,7 +898,7 @@ function findBestPitch() {
         const R0 = Math.round(G * G * Ke * Ke * bestAero.d.Om / netQ - Ra);
         const RL = clamp(Math.round(R0 / 5) * 5, 10, 200);
         const r = solveCoupled(bl, V, G, RL);
-        const sc = r.stuck ? -100 + r.det.Q : r.E30;
+        const sc = r.stuck ? -100 + r.QstartAero : r.E30;
         if (sc > best.score) best = { score: sc, p, G, RL };
       }
     }
